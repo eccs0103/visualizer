@@ -5,7 +5,7 @@ import { Color, Random } from "adaptive-extender/worker";
 import { Blend } from "../../models/blend.js";
 import { Registry, Visualization } from "../../services/visualization-registry.js";
 import { type Host } from "../../models/visualization.js";
-import { AutoRange, HueDrift, Shaper, SpectrumAnalysis, StemMix } from "../../services/visualization-tools.js";
+import { AutoRange, Blur, HueDrift, Shaper, SpectrumAnalysis, StemMix } from "../../services/visualization-tools.js";
 
 const { min, sign, PI, abs, trunc, meanGeometric } = Math;
 const random = Random.global;
@@ -51,6 +51,7 @@ Registry.attach("Spectrogram", class Spectrogram extends Visualization {
 	#highMid: AutoRange = new AutoRange(0.0071, 0.3011);
 	#flux: AutoRange = new AutoRange(0.0010, 0.0202);
 	#volume: AutoRange = new AutoRange(0.0355, 0.1996);
+	#blur: Blur = new Blur();
 
 	constructor() {
 		super();
@@ -177,11 +178,7 @@ Registry.attach("Spectrogram", class Spectrogram extends Visualization {
 		}
 		context.fillStyle = ridgeGradient;
 		const blurRidge = trunc(this.#bassLevel.level.lerp(0, 1, lineWidth * 2, lineWidth * 10) / 2);
-		if (blurRidge >= 1) {
-			context.filter = `blur(${blurRidge}px)`;
-			context.fill(pathRidge);
-			context.filter = "none";
-		}
+		if (blurRidge >= 1) this.#blur.fill(context, pathRidge, blurRidge);
 		context.fill(pathRidge);
 	}
 

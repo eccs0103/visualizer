@@ -5,7 +5,7 @@ import { Color } from "adaptive-extender/worker";
 import { SabLayout } from "../models/audio-features.js";
 import { type Audioset, type Host } from "../models/visualization.js";
 
-const { split, PI, exp, sqrt, asin, min, max, abs, log10, round, trunc } = Math;
+const { split, PI, exp, sqrt, asin, min, max, abs, log10, round, trunc, ceil } = Math;
 
 //#region Shaper
 export interface Curve {
@@ -456,8 +456,9 @@ export class Trail {
 		const { length } = values;
 		const position = seconds / this.#interval;
 		const step = trunc(position);
-		const newer = values[(cursor - step).mod(length)];
-		const older = values[(cursor - step - 1).mod(length)];
+		const slot = cursor - step;
+		const newer = values[(slot % length + length) % length];
+		const older = values[((slot - 1) % length + length) % length];
 		return newer + (older - newer) * (position - step);
 	}
 
@@ -525,8 +526,9 @@ export class Belt {
 		}
 		const position = (distance - rest) / this.#spacing;
 		const step = trunc(position);
-		const newer = values[(cursor - step).mod(length)];
-		const older = values[(cursor - step - 1).mod(length)];
+		const slot = cursor - step;
+		const newer = values[(slot % length + length) % length];
+		const older = values[((slot - 1) % length + length) % length];
 		return newer + (older - newer) * (position - step);
 	}
 }
@@ -638,6 +640,66 @@ export class Smoother {
 
 	raise(floor: number): void {
 		this.#value = max(floor, this.#value);
+	}
+}
+//#endregion
+//#region Blur
+export class Blur {
+	static #detail: number = 4;
+
+	#scratch: OffscreenCanvasRenderingContext2D = ReferenceError.suppress(new OffscreenCanvas(1, 1).getContext("2d"), "Failed to acquire 2D rendering context for the blur");
+
+	#prepare(context: OffscreenCanvasRenderingContext2D, radius: number): OffscreenCanvasRenderingContext2D {
+		const detail = Blur.#detail;
+		if (radius <= detail) {
+			context.filter = `blur(${radius}px)`;
+			return context;
+		}
+		const scratch = this.#scratch;
+		const { canvas } = scratch;
+		const scale = detail / radius;
+		const width = ceil(context.canvas.width * scale);
+		const height = ceil(context.canvas.height * scale);
+		if (canvas.width < width || canvas.height < height) {
+			canvas.width = max(canvas.width, width);
+			canvas.height = max(canvas.height, height);
+		}
+		const { a, b, c, d, e, f } = context.getTransform();
+		scratch.resetTransform();
+		scratch.clearRect(0, 0, canvas.width, canvas.height);
+		scratch.setTransform(a * scale, b * scale, c * scale, d * scale, e * scale, f * scale);
+		scratch.fillStyle = context.fillStyle;
+		scratch.strokeStyle = context.strokeStyle;
+		scratch.lineWidth = context.lineWidth;
+		scratch.lineJoin = context.lineJoin;
+		scratch.lineCap = context.lineCap;
+		scratch.filter = `blur(${detail}px)`;
+		return scratch;
+	}
+
+	#compose(context: OffscreenCanvasRenderingContext2D, radius: number): void {
+		const detail = Blur.#detail;
+		if (radius <= detail) {
+			context.filter = "none";
+			return;
+		}
+		const scale = detail / radius;
+		const { width, height } = context.canvas;
+
+		context.save();
+		context.resetTransform();
+		context.drawImage(this.#scratch.canvas, 0, 0, width * scale, height * scale, 0, 0, width, height);
+		context.restore();
+	}
+
+	fill(context: OffscreenCanvasRenderingContext2D, path: Path2D, radius: number): void {
+		this.#prepare(context, radius).fill(path);
+		this.#compose(context, radius);
+	}
+
+	stroke(context: OffscreenCanvasRenderingContext2D, path: Path2D, radius: number): void {
+		this.#prepare(context, radius).stroke(path);
+		this.#compose(context, radius);
 	}
 }
 //#endregion

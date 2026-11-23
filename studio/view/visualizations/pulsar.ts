@@ -4,7 +4,7 @@ import "adaptive-extender/worker";
 import { Color, Random } from "adaptive-extender/worker";
 import { Registry, Visualization } from "../../services/visualization-registry.js";
 import { type Host } from "../../models/visualization.js";
-import { AutoRange, HueDrift, Shaper, SpectrumAnalysis, StemMix } from "../../services/visualization-tools.js";
+import { AutoRange, Blur, HueDrift, Shaper, SpectrumAnalysis, StemMix } from "../../services/visualization-tools.js";
 
 const { min, sin, cos, PI, abs, trunc, SQRT1_2, meanGeometric } = Math;
 const random = Random.global;
@@ -42,6 +42,7 @@ Registry.attach("Pulsar", class Pulsar extends Visualization {
 	#percussiveness: AutoRange = new AutoRange(0.0259, 1);
 	#bassLevel: AutoRange = new AutoRange(0.0240, 0.7524);
 	#centroid: AutoRange = new AutoRange(0.0930, 0.3115);
+	#blur: Blur = new Blur();
 
 	constructor() {
 		super();
@@ -177,11 +178,7 @@ Registry.attach("Pulsar", class Pulsar extends Visualization {
 		context.fill(pathHalo);
 		context.strokeStyle = this.#obtainHaloGradient(context);
 		const blurHalo = trunc(this.#bassLevel.level.lerp(0, 1, radius >> 6, radius >> 3) / 2);
-		if (blurHalo >= 1) {
-			context.filter = `blur(${blurHalo}px)`;
-			context.stroke(pathHalo);
-			context.filter = "none";
-		}
+		if (blurHalo >= 1) this.#blur.stroke(context, pathHalo, blurHalo);
 		context.stroke(pathHalo);
 	}
 

@@ -4,7 +4,7 @@ import "adaptive-extender/worker";
 import { Color } from "adaptive-extender/worker";
 import { Registry, Visualization } from "../../services/visualization-registry.js";
 import { type Audioset, type Host } from "../../models/visualization.js";
-import { Belt, Shaper, Smoother, SpectrumAnalysis, StemMix, WaveformAnalysis } from "../../services/visualization-tools.js";
+import { Belt, Blur, Shaper, Smoother, SpectrumAnalysis, StemMix, WaveformAnalysis } from "../../services/visualization-tools.js";
 
 const { min, max, sin, trunc, exp, log, PI } = Math;
 
@@ -68,6 +68,7 @@ class Thread {
 	static #spreading: number = 4;
 	static #fading: number = 0.3;
 	static #coarse: number = 4;
+	static #density: number = 360;
 	static #shaper: Shaper = Shaper.sigmoid().then(Shaper.arcsinSaturate);
 	static #presence: Shaper = Shaper.smoothstep.between(0.1, 0.35);
 	static #bins: Shaper = Shaper.exponential(3);
@@ -91,7 +92,8 @@ class Thread {
 	#gradient: CanvasGradient | null = null;
 	#flow: Flow;
 	#width: number;
-	#blur: string;
+	#softness: number;
+	#blur: Blur = new Blur();
 	#dot: number;
 	#level: number = 0;
 	#amplitude: number;
@@ -142,7 +144,7 @@ class Thread {
 		const direction = this.#direction;
 		const plain = direction < 0 ? bend * split / (1 - split) : bend;
 		const across = this.#lane * breadth;
-		const count = max(32, trunc(end / 3));
+		const count = max(32, trunc(end / side * Thread.#density));
 		const alongs = this.#alongs = new Float32Array(count);
 		const acrosses = this.#acrosses = new Float32Array(count);
 		const fractions = this.#fractions = new Float32Array(count);
@@ -156,7 +158,7 @@ class Thread {
 		this.#origin = source.toString();
 		this.#gradient = null;
 		this.#width = max(1, side >> 8);
-		this.#blur = `blur(${(dark ? side >> 6 : side >> 7) * 0.4}px)`;
+		this.#softness = (dark ? side >> 6 : side >> 7) * 0.4;
 		this.#dot = max(1.5, side >> 8);
 		this.#amplitude = breadth * Thread.#spacing / 2;
 		this.#envelopes = new Float32Array(count);
@@ -319,9 +321,7 @@ class Thread {
 		context.globalAlpha = alpha * (1 - Thread.#fading * heat);
 		context.strokeStyle = stroke;
 		context.lineWidth = width * (1 + Thread.#spreading * heat);
-		context.filter = this.#blur;
-		context.stroke(this.#aura);
-		context.filter = "none";
+		this.#blur.stroke(context, this.#aura, this.#softness);
 		context.globalAlpha = alpha;
 		context.strokeStyle = this.#obtainGradient(context);
 		context.lineWidth = width;
