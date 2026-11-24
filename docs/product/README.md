@@ -2,7 +2,7 @@
 
 > For music listeners who want to see their own songs come alive, Visualizer is a free browser music visualizer that splits each song into its instruments and lets every effect follow its own one.
 
-Updated 2026-11-22 · [Decisions](decisions/README.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Glossary](GLOSSARY.md)
+Updated 2026-11-24 · [Decisions](decisions/README.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Glossary](GLOSSARY.md)
 
 ## Target users
 
@@ -48,3 +48,4 @@ Updated 2026-11-22 · [Decisions](decisions/README.md) · [Changelog](CHANGELOG.
 8. The AI is optional, live and honest; the visuals work without it ([0011](decisions/0011-an-optional-ai-hears-each-instrument.md)).
 9. Developer settings appear only on request; visitors see a simple panel ([0012](decisions/0012-developers-get-extra-settings-on-request.md)).
 10. The app never changes the visitor's choices; it measures, warns in plain words and lets them decide ([0013](decisions/0013-the-app-never-changes-your-choices.md)).
+11. Quality alone sets how detailed and how heavy the picture is: 10 is the normal look, and the same Quality draws the same detail on every screen ([0014](decisions/0014-quality-alone-decides-detail-and-load.md)).

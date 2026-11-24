@@ -17,3 +17,4 @@ One record per product decision, in the [MADR 4.0](https://adr.github.io/madr/) 
 | [0011](0011-an-optional-ai-hears-each-instrument.md)          | 2026-10-13 | An optional AI hears each instrument, and is honest about it    | accepted   | project author |
 | [0012](0012-developers-get-extra-settings-on-request.md)      | 2026-10-13 | Developers get extra settings on request                        | accepted   | project author |
 | [0013](0013-the-app-never-changes-your-choices.md)            | 2026-10-17 | The app never changes your choices; it measures and warns       | accepted   | project author |
+| [0014](0014-quality-alone-decides-detail-and-load.md)         | 2026-11-24 | Quality alone decides how detailed and how heavy the picture is | accepted   | project author |

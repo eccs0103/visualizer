@@ -2,6 +2,12 @@
 
 All notable changes to this product vision are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-11-24
+
+### Added
+
+- [0014](decisions/0014-quality-alone-decides-detail-and-load.md) Quality alone decides how detailed and how heavy the picture is
+
 ## 2026-11-22
 
 ### Added

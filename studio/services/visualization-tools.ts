@@ -1,7 +1,7 @@
 "use strict";
 
 import "adaptive-extender/worker";
-import { Color } from "adaptive-extender/worker";
+import { Color, Vector2D } from "adaptive-extender/worker";
 import { SabLayout } from "../models/audio-features.js";
 import { type Audioset, type Host } from "../models/visualization.js";
 
@@ -645,7 +645,7 @@ export class Smoother {
 //#endregion
 //#region Blur
 export class Blur {
-	static #detail: number = 4;
+	static #detail: number = 2;
 
 	#scratch: OffscreenCanvasRenderingContext2D = ReferenceError.suppress(new OffscreenCanvas(1, 1).getContext("2d"), "Failed to acquire 2D rendering context for the blur");
 
@@ -700,6 +700,63 @@ export class Blur {
 	stroke(context: OffscreenCanvasRenderingContext2D, path: Path2D, radius: number): void {
 		this.#prepare(context, radius).stroke(path);
 		this.#compose(context, radius);
+	}
+}
+//#endregion
+//#region Polyline
+export class Polyline {
+	static #span: number = 64;
+	static #step: number = 4;
+
+	#path: Path2D = new Path2D();
+	#sparse: Path2D = new Path2D();
+	#pieces: Path2D[] = [];
+	#origin: Vector2D = Vector2D.newNaN;
+	#count: number = 0;
+
+	get path(): Path2D { return this.#path; }
+	get sparse(): Path2D { return this.#sparse; }
+
+	moveTo(x: number, y: number): void {
+		const origin = this.#origin;
+		const piece = new Path2D();
+
+		this.#count++;
+		this.#path.moveTo(x, y);
+		this.#sparse.moveTo(x, y);
+		piece.moveTo(x, y);
+		this.#pieces.push(piece);
+		origin.x = x;
+		origin.y = y;
+	}
+
+	lineTo(x: number, y: number): void {
+		const pieces = this.#pieces;
+		const count = this.#count;
+		if (count === 0) return this.moveTo(x, y);
+
+		this.#count = count + 1;
+		this.#path.lineTo(x, y);
+		if (count % Polyline.#step === 0) this.#sparse.lineTo(x, y);
+		pieces[pieces.length - 1].lineTo(x, y);
+		if (count % Polyline.#span !== 0) return;
+		const piece = new Path2D();
+		piece.moveTo(x, y);
+		pieces.push(piece);
+	}
+
+	closePath(): void {
+		const pieces = this.#pieces;
+		const { x, y } = this.#origin;
+
+		this.#path.closePath();
+		this.#sparse.closePath();
+		if (pieces.length === 0) return;
+		pieces[pieces.length - 1].lineTo(x, y);
+	}
+
+	stroke(context: OffscreenCanvasRenderingContext2D): void {
+		for (const piece of this.#pieces) context.stroke(piece);
 	}
 }
 //#endregion

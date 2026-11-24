@@ -4,7 +4,7 @@ import "adaptive-extender/worker";
 import { Color, Random } from "adaptive-extender/worker";
 import { Registry, Visualization } from "../../services/visualization-registry.js";
 import { type Host } from "../../models/visualization.js";
-import { AutoRange, Blur, HueDrift, Shaper, SpectrumAnalysis, StemMix } from "../../services/visualization-tools.js";
+import { AutoRange, Blur, HueDrift, Polyline, Shaper, SpectrumAnalysis, StemMix } from "../../services/visualization-tools.js";
 
 const { min, sin, cos, PI, abs, trunc, SQRT1_2, meanGeometric } = Math;
 const random = Random.global;
@@ -25,8 +25,8 @@ Registry.attach("Pulsar", class Pulsar extends Visualization {
 	#radius: number;
 	#stopsHalo: string[] = [];
 	#haloGradient: CanvasGradient | null = null;
-	#pathHalo: Path2D = new Path2D();
-	#pathWave: Path2D = new Path2D();
+	#pathHalo: Polyline = new Polyline();
+	#pathWave: Polyline = new Polyline();
 	#drift: HueDrift = new HueDrift(Color.fromHSL(0, 100, 60), 360 / 6);
 	#colorShadow: Color;
 	#silhouette: StemMix = new StemMix(0.5, 1, 1, 1, 1, 1, 1.03);
@@ -117,7 +117,7 @@ Registry.attach("Pulsar", class Pulsar extends Visualization {
 			stops.push(colorStop.toString());
 		}
 
-		const path = this.#pathHalo = new Path2D();
+		const path = this.#pathHalo = new Polyline();
 		for (let index = 0; index < length; index++) {
 			const normProgress = index.lerp(0, length);
 			const normOffset = abs(index - semiLength).lerp(0, semiLength + 1);
@@ -135,7 +135,7 @@ Registry.attach("Pulsar", class Pulsar extends Visualization {
 		const { dataTemporal, volume, length } = audioset;
 		const scalePercussive = this.#percussiveness.level.lerp(0, 1, 1.0, 1.15);
 
-		const path = this.#pathWave = new Path2D();
+		const path = this.#pathWave = new Polyline();
 		path.moveTo(-width / 2, 0);
 		for (let index = 0; index < length; index++) {
 			const normProgress = index.lerp(0, length);
@@ -175,11 +175,11 @@ Registry.attach("Pulsar", class Pulsar extends Visualization {
 
 		context.lineWidth = radius >> 7;
 		context.fillStyle = colorShadow.toString();
-		context.fill(pathHalo);
+		context.fill(pathHalo.path);
 		context.strokeStyle = this.#obtainHaloGradient(context);
 		const blurHalo = trunc(this.#bassLevel.level.lerp(0, 1, radius >> 6, radius >> 3) / 2);
-		if (blurHalo >= 1) this.#blur.stroke(context, pathHalo, blurHalo);
-		context.stroke(pathHalo);
+		if (blurHalo >= 1) this.#blur.stroke(context, pathHalo.sparse, blurHalo);
+		pathHalo.stroke(context);
 	}
 
 	#drawWave(host: Host): void {
@@ -188,12 +188,12 @@ Registry.attach("Pulsar", class Pulsar extends Visualization {
 		const { context } = host;
 
 		context.lineWidth = radius >> 7;
-		context.clip(this.#pathHalo);
+		context.clip(this.#pathHalo.path);
 		const haloGradient = this.#obtainHaloGradient(context);
 		context.fillStyle = haloGradient;
-		context.fill(pathWave);
+		context.fill(pathWave.path);
 		context.strokeStyle = haloGradient;
-		context.stroke(pathWave);
+		pathWave.stroke(context);
 	}
 
 	#drawShadow(host: Host): void {
@@ -207,7 +207,7 @@ Registry.attach("Pulsar", class Pulsar extends Visualization {
 		shadowGradient.addColorStop(0.5, colorStop.pass(SQRT1_2).toString());
 		shadowGradient.addColorStop(1, colorStop.pass(0).toString());
 		context.fillStyle = shadowGradient;
-		context.fill(this.#pathWave);
+		context.fill(this.#pathWave.path);
 	}
 
 	#drawLyrics(host: Host): void {

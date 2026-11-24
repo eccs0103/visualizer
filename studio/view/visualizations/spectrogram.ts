@@ -5,7 +5,7 @@ import { Color, Random } from "adaptive-extender/worker";
 import { Blend } from "../../models/blend.js";
 import { Registry, Visualization } from "../../services/visualization-registry.js";
 import { type Host } from "../../models/visualization.js";
-import { AutoRange, Blur, HueDrift, Shaper, SpectrumAnalysis, StemMix } from "../../services/visualization-tools.js";
+import { AutoRange, Blur, HueDrift, Polyline, Shaper, SpectrumAnalysis, StemMix } from "../../services/visualization-tools.js";
 
 const { min, sign, PI, abs, trunc, meanGeometric } = Math;
 const random = Random.global;
@@ -30,7 +30,7 @@ Registry.attach("Spectrogram", class Spectrogram extends Visualization {
 	#count: number;
 	#drift: HueDrift = new HueDrift(Color.fromHSL(0, 100, 50), 360 / 6);
 	#colorRidgeMid: Color = this.#drift.color;
-	#pathRidge: Path2D = new Path2D();
+	#pathRidge: Polyline = new Polyline();
 	#hueBias: number = 0;
 	#normLightness: number = 0;
 	#silhouette: StemMix = new StemMix(0.5, 1, 1, 1, 1, 1, 1.03);
@@ -70,7 +70,7 @@ Registry.attach("Spectrogram", class Spectrogram extends Visualization {
 
 		const side = this.#side = min(width, height);
 		this.#lineWidth = side >> 8;
-		this.#count = trunc(min(width, length));
+		this.#count = length;
 	}
 	//#endregion
 	//#region Update
@@ -135,7 +135,7 @@ Registry.attach("Spectrogram", class Spectrogram extends Visualization {
 		const envelope = meanGeometric(loudness.lerp(0, 1, 0.7, 1.3), loudness.lerp(0, 1, 0.8, 1.2));
 		this.#colorRidgeMid = new Color(colorRidgeSeed).rotate(Spectrogram.#hueSpread * 0.5 + hueBias).illuminate(normLightness);
 
-		const path = this.#pathRidge = new Path2D();
+		const path = this.#pathRidge = new Polyline();
 		for (let index = 1 - count; index < count; index++) {
 			const direction = sign(index).insteadZero(-1);
 			const normProgress = index.lerp(0, direction * (count - 1));
@@ -178,8 +178,8 @@ Registry.attach("Spectrogram", class Spectrogram extends Visualization {
 		}
 		context.fillStyle = ridgeGradient;
 		const blurRidge = trunc(this.#bassLevel.level.lerp(0, 1, lineWidth * 2, lineWidth * 10) / 2);
-		if (blurRidge >= 1) this.#blur.fill(context, pathRidge, blurRidge);
-		context.fill(pathRidge);
+		if (blurRidge >= 1) this.#blur.fill(context, pathRidge.sparse, blurRidge);
+		context.fill(pathRidge.path);
 	}
 
 	#drawBloom(host: Host): void {
@@ -209,21 +209,21 @@ Registry.attach("Spectrogram", class Spectrogram extends Visualization {
 		const sparkle = meanGeometric(this.#high.level, this.#highMid.level);
 		const shimmer = this.#flux.level.lerp(0, 1, 0.5, 1);
 
-		context.beginPath();
+		const path = new Polyline();
 		for (let index = 0; index < count; index++) {
 			const normProgress = index.lerp(0, count - 1);
 			const dataIndex = trunc(normProgress.lerp(0, 1, 0, length - 1));
 			const normDatumTemporal = dataTemporal[dataIndex].lerp(0, 1, -1, 1);
 			const x = width * (normProgress - 0.5);
 			const y = normDatumTemporal * volume * peak * 0.6;
-			if (index === 0) context.moveTo(x, y);
-			else context.lineTo(x, y);
+			if (index === 0) path.moveTo(x, y);
+			else path.lineTo(x, y);
 		}
 		context.strokeStyle = new Color(colorRidgeMid).pass(shimmer.lerp(0, 1, 0.5, 0.9)).toString();
 		context.lineWidth = lineWidth * 0.5;
-		context.shadowColor = colorRidgeMid.toString();
-		context.shadowBlur = sparkle.lerp(0, 1, 0, lineWidth * 6);
-		context.stroke();
+		const glow = sparkle.lerp(0, 1, 0, lineWidth * 3);
+		if (glow > 0) this.#blur.stroke(context, path.path, glow);
+		path.stroke(context);
 	}
 
 	#drawVignette(host: Host): void {

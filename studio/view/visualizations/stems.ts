@@ -4,7 +4,7 @@ import "adaptive-extender/worker";
 import { Color } from "adaptive-extender/worker";
 import { Registry, Visualization } from "../../services/visualization-registry.js";
 import { type Audioset, type Host } from "../../models/visualization.js";
-import { Belt, Blur, Shaper, Smoother, SpectrumAnalysis, StemMix, WaveformAnalysis } from "../../services/visualization-tools.js";
+import { Belt, Blur, Polyline, Shaper, Smoother, SpectrumAnalysis, StemMix, WaveformAnalysis } from "../../services/visualization-tools.js";
 
 const { min, max, sin, trunc, exp, log, PI } = Math;
 
@@ -14,6 +14,7 @@ class Flow {
 	static #depth: number = 0.425;
 	static #floor: number = 0.34;
 	static #room: number = 0.07;
+	static #density: number = 0.5;
 
 	#turned: boolean;
 	#half: number;
@@ -22,8 +23,9 @@ class Flow {
 	#end: number;
 	#shift: number;
 	#legend: number;
+	#count: number;
 
-	constructor(width: number, height: number) {
+	constructor(width: number, height: number, length: number) {
 		const turned = this.#turned = height > width;
 		const side = this.#side = min(width, height);
 		const half = this.#half = (turned ? height : width) / 2;
@@ -31,8 +33,9 @@ class Flow {
 		const legend = this.#legend = turned ? height / 2 - side * Flow.#floor : side * Flow.#depth;
 		const head = half - side * (turned ? 0.2 : 0.14);
 		const tail = turned ? legend - side * Flow.#room : head;
-		this.#end = (head + tail) / 2;
+		const end = this.#end = (head + tail) / 2;
 		this.#shift = (tail - head) / 2;
+		this.#count = max(32, trunc(end / side * length * Flow.#density));
 	}
 
 	get turned(): boolean { return this.#turned; }
@@ -41,6 +44,7 @@ class Flow {
 	get bend(): number { return this.#half * Flow.#bend; }
 	get end(): number { return this.#end; }
 	get legend(): number { return this.#legend; }
+	get count(): number { return this.#count; }
 
 	x(along: number, across: number): number {
 		return this.#turned ? across : along;
@@ -68,7 +72,6 @@ class Thread {
 	static #spreading: number = 4;
 	static #fading: number = 0.3;
 	static #coarse: number = 4;
-	static #density: number = 360;
 	static #shaper: Shaper = Shaper.sigmoid().then(Shaper.arcsinSaturate);
 	static #presence: Shaper = Shaper.smoothstep.between(0.1, 0.35);
 	static #bins: Shaper = Shaper.exponential(3);
@@ -103,7 +106,7 @@ class Thread {
 	#tapers: Float32Array = new Float32Array(0);
 	#envelopes: Float32Array = new Float32Array(0);
 	#distances: Float32Array = new Float32Array(0);
-	#line: Path2D = new Path2D();
+	#line: Polyline = new Polyline();
 	#aura: Path2D = new Path2D();
 	#sleeve: Path2D = new Path2D();
 	#spots: Path2D = new Path2D();
@@ -139,12 +142,11 @@ class Thread {
 	}
 
 	fit(flow: Flow, source: Color, dark: boolean): void {
-		const { side, breadth, bend, end } = flow;
+		const { side, breadth, bend, end, count } = flow;
 		const split = Thread.#split;
 		const direction = this.#direction;
 		const plain = direction < 0 ? bend * split / (1 - split) : bend;
 		const across = this.#lane * breadth;
-		const count = max(32, trunc(end / side * Thread.#density));
 		const alongs = this.#alongs = new Float32Array(count);
 		const acrosses = this.#acrosses = new Float32Array(count);
 		const fractions = this.#fractions = new Float32Array(count);
@@ -253,13 +255,15 @@ class Thread {
 		const offset = direction * travel / alongs[count - 1];
 
 		const coarse = Thread.#coarse;
-		const line = this.#line = new Path2D();
+		const line = this.#line = new Polyline();
 		const aura = this.#aura = new Path2D();
 		for (let index = 0; index < count; index++) {
 			const along = alongs[index] * direction;
 			const across = acrosses[index] + envelopes[index] * sin(2 * PI * belt.at(distances[index]));
-			flow.lineTo(line, along, across);
-			if (index % coarse === 0 || index === count - 1) flow.lineTo(aura, along, across);
+			const x = flow.x(along, across);
+			const y = flow.y(along, across);
+			line.lineTo(x, y);
+			if (index % coarse === 0 || index === count - 1) aura.lineTo(x, y);
 		}
 
 		const sleeve = this.#sleeve = new Path2D();
@@ -310,6 +314,7 @@ class Thread {
 	draw(host: Host): void {
 		const alpha = this.#alpha;
 		const stroke = this.#stroke;
+		const line = this.#line;
 		const heat = this.#heat.value;
 		const width = this.#width * (1 + Thread.#thickening * this.#level);
 		const { context } = host;
@@ -325,7 +330,7 @@ class Thread {
 		context.globalAlpha = alpha;
 		context.strokeStyle = this.#obtainGradient(context);
 		context.lineWidth = width;
-		context.stroke(this.#line);
+		line.stroke(context);
 		context.fillStyle = stroke;
 		context.fill(this.#spots);
 	}
@@ -440,10 +445,10 @@ Registry.attach("Stems", class Stems extends Visualization {
 	rebuild(host: Host): void {
 		const mix = this.#mix;
 		const stems = this.#stems;
-		const { context, environment } = host;
+		const { context, audioset, environment } = host;
 		const { width, height } = context.canvas;
 		const dark = environment.colorBackground.lightness < 50;
-		const flow = this.#flow = new Flow(width, height);
+		const flow = this.#flow = new Flow(width, height, audioset.length);
 
 		this.#belt = new Belt(2 * flow.end, this.#phase, 1 / this.#wavelength);
 		this.#haze = dark ? 0.25 : 0.12;

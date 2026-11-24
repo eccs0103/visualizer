@@ -66,7 +66,7 @@ Registry.attach("My visualization", class MyVisualization extends Visualization 
 ### Lifecycle
 
 1. `Registry.attach(name, class)` registers the visualization when its file is imported.
-2. `rebuild(host)` runs when the canvas is resized, the theme changes, or the visualization becomes active.
+2. `rebuild(host)` runs when the canvas is resized, the theme changes, Quality changes `audioset.length`, or the visualization becomes active.
 3. On every engine frame, `update(host)` runs once, then every visible layer runs.
 
 The engine runs at the rate the user picks (30–1200 fps). The audio, its analysis and the stems all advance on that same frame.
@@ -170,5 +170,6 @@ Both are pinned: the user can change their opacity and blend mode but cannot mov
 | `Trail`            | What a value was some seconds ago: `new Trail(seconds, interval)`, `push(value, environment.delta)` once per frame, then `at(seconds)`. It keeps the loudest value of every `interval` (10 ms by default), so it is the same at any frame rate; `count` is how many samples it holds, `copy(target)` copies them, `clear()` forgets them. |
 | `Belt`             | Values carried along a path, like a conveyor: `new Belt(span, value, slope)` holds `span` pixels, starting with `value` at the source and `slope` less per pixel behind it; `advance(distance, value)` moves it by `distance` pixels while the source changes to `value`, then `at(distance)` reads what is that far behind the source. Values in between are interpolated, so a phase written at the source travels as a smooth wave. |
 | `Blur`             | A blurred path at the same cost on every screen: `new Blur()`, then `fill(context, path, radius)` or `stroke(context, path, radius)` with the context's current style, transform and alpha. A large radius is drawn on a smaller canvas and scaled up, so prefer it to `context.filter = "blur(…)"` whenever the radius grows with the canvas. |
+| `Polyline`         | A long line built point by point, drawn cheaply: `new Polyline()` each frame, then `moveTo`, `lineTo`, `closePath` like a `Path2D`. `path` is the whole line for `fill` and `clip`, `stroke(context)` strokes it in short pieces (a thick stroke of one long path costs several times more), and `sparse` keeps every 4th point for a blurred copy. |
 
 Do not feed a full-range input into a colour's lightness: `Color.illuminate(1)` is white.

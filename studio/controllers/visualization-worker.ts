@@ -59,7 +59,9 @@ class VisualizationWorker extends Controller {
 		const { frame } = stage;
 		if (frame === this.#frame) return;
 		this.#frame = frame;
+		const { length } = stage;
 		stage.sync();
+		if (stage.length !== length) return this.#rebuild();
 		stage.tick();
 		this.#findScene(this.#selection).render(stage, this.#host);
 	}
