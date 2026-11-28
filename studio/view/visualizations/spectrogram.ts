@@ -135,16 +135,18 @@ Registry.attach("Spectrogram", class Spectrogram extends Visualization {
 		const envelope = meanGeometric(loudness.lerp(0, 1, 0.7, 1.3), loudness.lerp(0, 1, 0.8, 1.2));
 		this.#colorRidgeMid = new Color(colorRidgeSeed).rotate(Spectrogram.#hueSpread * 0.5 + hueBias).illuminate(normLightness);
 
-		const path = this.#pathRidge = new Polyline();
-		for (let index = 1 - count; index < count; index++) {
-			const direction = sign(index).insteadZero(-1);
-			const normProgress = index.lerp(0, direction * (count - 1));
-			const normEdge = abs(normProgress - 0.5) * 2;
+		const heights = new Float64Array(count);
+		for (let index = 0; index < count; index++) {
+			const normEdge = abs(index.lerp(0, count - 1) - 0.5) * 2;
 			const dataIndex = trunc(bins.apply(normEdge) * (length - 1));
 			const focusWeight = 1 - abs(dataIndex - focusBin).lerp(0, length, 0, 1) * 0.3;
 			const magnitude = (dataFrequency[dataIndex] * normEdge.lerp(0, 1, 1.0, 2.4)).lerp(0, 1.8);
-			const normScale = shaper.apply(magnitude) * envelope * focusWeight;
-			path.lineTo(width * (normProgress - 0.5), direction * normScale * peak);
+			heights[index] = shaper.apply(magnitude) * envelope * focusWeight * peak;
+		}
+		const path = this.#pathRidge = new Polyline();
+		for (let index = 1 - count; index < count; index++) {
+			const offset = abs(index);
+			path.lineTo(width * (offset.lerp(0, count - 1) - 0.5), sign(index).insteadZero(-1) * heights[offset]);
 		}
 		path.closePath();
 	}
@@ -222,7 +224,7 @@ Registry.attach("Spectrogram", class Spectrogram extends Visualization {
 		context.strokeStyle = new Color(colorRidgeMid).pass(shimmer.lerp(0, 1, 0.5, 0.9)).toString();
 		context.lineWidth = lineWidth * 0.5;
 		const glow = sparkle.lerp(0, 1, 0, lineWidth * 3);
-		if (glow > 0) this.#blur.stroke(context, path.path, glow);
+		if (glow > 0) this.#blur.stroke(context, path.sparse, glow);
 		path.stroke(context);
 	}
 

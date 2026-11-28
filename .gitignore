@@ -28,7 +28,6 @@ dist-ssr
 
 # My personal / temporary files
 .*
-graphify-out
 !.gitignore
 !.gitattributes
 !.editorconfig

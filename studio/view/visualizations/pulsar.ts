@@ -117,12 +117,16 @@ Registry.attach("Pulsar", class Pulsar extends Visualization {
 			stops.push(colorStop.toString());
 		}
 
+		const distances = new Float64Array(trunc(semiLength) + 1);
+		for (let index = 0; index < distances.length; index++) {
+			const normOffset = abs(index - semiLength).lerp(0, semiLength + 1);
+			const normScale = shaperFrequency.apply(dataFrequency[trunc(normOffset * semiLength)]);
+			distances[index] = normScale.lerp(0, 1, 0.6, 1.0) * radius;
+		}
 		const path = this.#pathHalo = new Polyline();
 		for (let index = 0; index < length; index++) {
 			const normProgress = index.lerp(0, length);
-			const normOffset = abs(index - semiLength).lerp(0, semiLength + 1);
-			const normScale = shaperFrequency.apply(dataFrequency[trunc(normOffset * semiLength)]);
-			const distance = normScale.lerp(0, 1, 0.6, 1.0) * radius;
+			const distance = distances[min(index, length - index)];
 			path.lineTo(distance * sin(normProgress * 2 * PI), distance * cos(normProgress * 2 * PI));
 		}
 		path.closePath();
