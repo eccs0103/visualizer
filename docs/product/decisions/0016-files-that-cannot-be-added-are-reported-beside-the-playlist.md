@@ -24,7 +24,7 @@ Chosen option: "A warning beside the playlist button", because problems belong n
 1. A file that can't be added is never dropped silently.
 2. The main screen shows "Not added:" and the file's name beside the playlist button, in the same style as the settings warning.
 3. Choosing the warning opens the playlist, which says in plain words why the file was not added.
-4. The warning goes away once the playlist has been seen, or when the next files are added without a problem.
+4. The warning goes away only once the playlist has been seen; when several files fail, it counts them and the playlist names each one.
 5. Nothing opens by itself, and the picture stays uncovered.
 
 ### Consequences

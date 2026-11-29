@@ -4,7 +4,7 @@ import "adaptive-extender/web";
 import { type MouseEvent, type ReactElement, type RefObject, useEffect, useRef, useState } from "react";
 import { Panel } from "../models/settings.js";
 import { type Track } from "../models/playlist.js";
-import { type Rejection } from "../models/rejection.js";
+import { Rejection } from "../models/rejection.js";
 import { type PlaylistPlayer } from "../services/playlist-player.js";
 import { type ClipRecorder } from "../services/clip-recorder.js";
 import { type Visualizer } from "../services/visualizer.js";
@@ -31,7 +31,7 @@ export function StageInterface({ audioPlayer, player, recorder, visualizer, smoo
 	const refTrack: RefObject<HTMLInputElement | null> = useRef(null);
 	const [track, setTrack] = useState<Track | null>(() => player.current);
 	const [empty, setEmpty] = useState<boolean>(() => player.isEmpty);
-	const [rejection, setRejection] = useState<Rejection | null>(() => player.rejection);
+	const [rejections, setRejections] = useState<readonly Rejection[]>(() => player.rejections);
 	const [playtime, setPlaytime] = useState<string>(String.empty);
 
 	useEffect(() => {
@@ -47,11 +47,11 @@ export function StageInterface({ audioPlayer, player, recorder, visualizer, smoo
 		}, { signal });
 		player.addEventListener("change", (event) => {
 			setEmpty(player.isEmpty);
-			setRejection(player.rejection);
+			setRejections(player.rejections);
 		}, { signal });
 		setTrack(player.current);
 		setEmpty(player.isEmpty);
-		setRejection(player.rejection);
+		setRejections(player.rejections);
 		setPlaytime(bar.playtime);
 		return () => {
 			controller.abort();
@@ -87,9 +87,9 @@ export function StageInterface({ audioPlayer, player, recorder, visualizer, smoo
 				<button id="open-playlist" type="button" className="flex alt-center with-gap" title="Playlist (Shift+Tab)" onClick={(event) => open(event, Panel.playlist)}>
 					<span className="icon with-padding small-padding">Open playlist</span>
 				</button>
-				<button id="playlist-notice" type="button" className="flex alt-center with-gap warn" hidden={rejection === null} title={rejection?.message} onClick={(event) => open(event, Panel.playlist)}>
+				<button id="playlist-notice" type="button" className="flex alt-center with-gap warn" hidden={rejections.length < 1} title={rejections.map(({ message }) => message).join("\n\n")} onClick={(event) => open(event, Panel.playlist)}>
 					<span className="icon with-padding small-padding">Warning</span>
-					<b id="playlist-notice-text">{rejection?.summary}</b>
+					<b id="playlist-notice-text">{Rejection.summarize(rejections)}</b>
 				</button>
 			</div>
 			<div id="audio-auxiliary" className="with-padding large-padding flex reversed with-gap">

@@ -12,7 +12,11 @@ export class Rejection {
 		this.#message = message;
 	}
 
-	get summary(): string { return `Not added: ${this.#file}`; }
 	get message(): string { return this.#message; }
+
+	static summarize(rejections: readonly Rejection[]): string {
+		if (rejections.length !== 1) return `Not added: ${rejections.length} files`;
+		return `Not added: ${rejections[0].#file}`;
+	}
 }
 //#endregion
