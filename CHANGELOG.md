@@ -1,3 +1,15 @@
+## 3.10.0 (29.11.2026)
+- The studio panels are rebuilt on React; they look and work the same.
+- Pressing <kbd>↑</kbd>/<kbd>↓</kbd> on a drag handle while a row is being dragged no longer moves it a second time.
+
+## 3.9.1 (29.11.2026)
+- The configurator sections **Engine**, **AI**, **Visualization** and **Layers** fold open and closed by their title, and stay as you left them.
+- Added **Reset** to the **Visualization** section: puts Quality, Smoothing, Focus, Spread, Boost, Tilt and Punch of the current visualization back to how they started; layers and the background stay.
+- **Quality** alone now sets how detailed the picture is: the same Quality draws the same detail on every screen, and a change of Quality redraws the visualization at once.
+- **Pulsar**, **Spectrogram** and **Stems** draw their glow and thick lines faster on large screens, with the same picture.
+- Added `Blur` (a blurred path at the same cost on every screen) and `Polyline` (a long line drawn in cheap pieces, with a `sparse` copy for blurs) to [visualization-tools](./studio/services/visualization-tools.ts) — see [CONTRIBUTING.md](./CONTRIBUTING.md).
+- `rebuild(host)` now also runs when Quality changes `audioset.length`.
+
 ## 3.9.0 (22.11.2026)
 - The **Stems** visualization is now available to everyone, without `?for=developers`.
 - Every built-in visualization now shows the lyrics in its own look, fading in and out with each line: **Pulsar** as a subtitle at the bottom in its drifting colours, **Spectrogram** as a line that lights up from the centre while it is sung, and **Stems** with the next line shown dimmed below the current one.
