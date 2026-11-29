@@ -1,29 +1,34 @@
 {
 	"extends": "./tsconfig.base.json",
 	"compilerOptions": {
-		"lib": [ "DOM", "DOM.Iterable", "ES2025", "ESNext.Array", "ESNext.Collection" ]
+		"lib": [ "DOM", "DOM.Iterable", "ES2025", "ESNext.Array", "ESNext.Collection" ],
+		"jsx": "react-jsx"
 	},
 	"include": [
 		"environment/controllers/**/*.ts",
 		"environment/services/**/*.ts",
 		"studio/controllers/*-controller.ts",
+		"studio/controllers/studio-controller.tsx",
 		"studio/controllers/splitter-collector.ts",
 		"studio/services/audioset-manager.ts",
+		"studio/services/background-library.ts",
 		"studio/services/clip-recorder.ts",
 		"studio/services/file-drop.ts",
 		"studio/services/legacy-stores.ts",
 		"studio/services/lyrics-finder.ts",
+		"studio/services/lyrics-sync.ts",
 		"studio/services/model-tap.ts",
 		"studio/services/playlist-player.ts",
 		"studio/services/smoothness.ts",
 		"studio/services/splitter.ts",
 		"studio/services/visualizer.ts",
 		"studio/services/wake-guard.ts",
-		"studio/view/dom-builder.ts",
 		"studio/view/keyboard.ts",
-		"studio/view/layers-view.ts",
-		"studio/view/playlist-view.ts",
-		"studio/view/row-drag.ts"
+		"studio/view/panel-switch.ts",
+		"studio/view/row-drag.ts",
+		"studio/view/seek-bar.ts",
+		"studio/view/use-kept-focus.ts",
+		"studio/view/*.tsx"
 	],
 	"exclude": [
 		"environment/controllers/coi-worker.ts"

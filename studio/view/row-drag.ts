@@ -84,16 +84,22 @@ export class RowDrag extends EventTarget {
 	#list: HTMLOListElement;
 	#selector: string;
 	#gesture: DragGesture | null = null;
+	#abort: AbortController = new AbortController();
 
 	constructor(list: HTMLOListElement, selector: string) {
 		super();
 		this.#list = list;
 		this.#selector = selector;
-		list.addEventListener("pointerdown", this.#onPointerDown.bind(this));
-		list.addEventListener("pointermove", this.#onPointerMove.bind(this));
-		list.addEventListener("pointerup", this.#onPointerUp.bind(this));
-		list.addEventListener("pointercancel", this.#onPointerCancel.bind(this));
-		list.addEventListener("keydown", this.#onKeyDown.bind(this));
+		const { signal } = this.#abort;
+		list.addEventListener("pointerdown", this.#onPointerDown.bind(this), { signal });
+		list.addEventListener("pointermove", this.#onPointerMove.bind(this), { signal });
+		list.addEventListener("pointerup", this.#onPointerUp.bind(this), { signal });
+		list.addEventListener("pointercancel", this.#onPointerCancel.bind(this), { signal });
+		list.addEventListener("keydown", this.#onKeyDown.bind(this), { signal });
+	}
+
+	dispose(): void {
+		this.#abort.abort();
 	}
 
 	addEventListener<K extends keyof RowDragEventMap>(type: K, listener: (this: RowDrag, event: RowDragEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;

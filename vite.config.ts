@@ -7,6 +7,7 @@ import { type OutgoingHttpHeaders } from "node:http";
 import { type ViteConfig } from "./environment/configs/vite-config.js";
 import { MPAConfig } from "./environment/configs/mpa-config.js";
 import { CloudflareVitePlugin } from "./environment/plugins/cloudflare-vite-plugin.js";
+import { ReactVitePlugin } from "./environment/plugins/react-vite-plugin.js";
 import { type VitePlugin } from "./environment/plugins/vite-plugin.js";
 
 export default defineConfig(async (env) => {
@@ -23,7 +24,7 @@ export default defineConfig(async (env) => {
 		new URI("./studio/controllers/clip-accumulator-worker.ts", root),
 	];
 	const output: URI = new URI("./dist/client", root);
-	const plugins: VitePlugin[] = [new CloudflareVitePlugin()];
+	const plugins: VitePlugin[] = [new CloudflareVitePlugin(), new ReactVitePlugin()];
 	const headers: OutgoingHttpHeaders = {
 		["Cross-Origin-Opener-Policy"]: "same-origin",
 		["Cross-Origin-Embedder-Policy"]: "require-corp",

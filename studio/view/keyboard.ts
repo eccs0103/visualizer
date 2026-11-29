@@ -25,9 +25,8 @@ export class Keyboard {
 		}
 	}
 
-	static cycle(select: HTMLSelectElement, step: number): void {
-		select.selectedIndex = (select.selectedIndex + step).mod(select.length);
-		select.dispatchEvent(new Event("change"));
+	static cycle<T>(items: readonly T[], item: T, step: number): T {
+		return items[(items.indexOf(item) + step).mod(items.length)];
 	}
 }
 //#endregion

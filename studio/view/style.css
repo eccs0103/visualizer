@@ -68,7 +68,7 @@ button#playback-next > span.icon {
 	--url: url(../../assets/icons/play.svg);
 }
 
-audio#player[data-ready][data-playing] ~ div#interface *#playback-control > span.icon {
+audio#player[data-ready][data-playing] ~ div#root div#interface *#playback-control > span.icon {
 	--url: url(../../assets/icons/pause.svg);
 }
 
