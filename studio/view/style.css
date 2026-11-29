@@ -130,6 +130,14 @@ li > button.remove > span.icon {
 	--url: url(../../assets/icons/trash.svg);
 }
 
+button#visualization-reset > span.icon {
+	--url: url(../../assets/icons/clock-rotate-left.svg);
+}
+
+dialog#reset footer {
+	justify-content: flex-end;
+}
+
 li > span.content > span.lyrics-mark > span.icon {
 	--url: url(../../assets/icons/align-left.svg);
 }

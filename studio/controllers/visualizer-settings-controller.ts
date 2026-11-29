@@ -163,6 +163,23 @@ export class VisualizerSettingsController extends Controller<[BufferedCell<typeo
 			await cell.save(500);
 		});
 
+		const buttonVisualizationReset = dialogConfigurator.getElement(HTMLButtonElement, "button#visualization-reset");
+		const dialogReset = dialogConfigurator.getElement(HTMLDialogElement, "dialog#reset");
+		const spanResetVisualization = dialogReset.getElement(HTMLSpanElement, "span#reset-visualization");
+		buttonVisualizationReset.addEventListener("click", (event) => {
+			spanResetVisualization.textContent = visualizer.visualization;
+			dialogReset.returnValue = String.empty;
+			dialogReset.showModal();
+		});
+		dialogReset.addEventListener("close", async (event) => {
+			if (dialogReset.returnValue !== "reset") return;
+			const { configuration } = settings;
+			configuration.reset();
+			manager.apply(configuration);
+			this.#refreshKnobs();
+			await cell.save(500);
+		});
+
 		this.#refreshKnobs();
 
 		window.addEventListener("keydown", (event) => {

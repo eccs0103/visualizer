@@ -222,6 +222,14 @@
 						<span class="definition description" translate="yes">Evens out quiet and loud parts so beats stand out more. 0 is off.</span>
 						<input id="visualization-punch" type="range" class="value depth rounded" translate="yes">
 					</section>
+					<section class="option" translate="yes">
+						<h4 class="title" translate="yes">Reset</h4>
+						<span class="definition description" translate="yes">Puts Quality, Smoothing, Focus, Spread, Boost, Tilt and Punch of this visualization back to how they started. Layers and the background stay as they are.</span>
+						<button id="visualization-reset" type="button" class="value rounded depth alert with-padding flex alt-center with-gap" title="Reset" translate="yes">
+							<span class="icon in-line" translate="yes"></span>
+							<span translate="yes">Reset</span>
+						</button>
+					</section>
 				</section>
 			</details>
 			<hr class="depth" translate="yes">
@@ -231,6 +239,18 @@
 				<ol id="visualization-layers" class="flex column with-gap" translate="yes"></ol>
 			</details>
 		</div>
+		<dialog id="reset" class="pop-up layer rounded" aria-labelledby="reset-title" translate="yes">
+			<div class="container flex column with-gap with-padding large-padding" translate="yes">
+				<form method="dialog" class="contents" translate="yes">
+					<h3 id="reset-title" translate="yes">Reset <span id="reset-visualization" translate="no"></span>?</h3>
+					<p class="description" translate="yes">Quality, Smoothing, Focus, Spread, Boost, Tilt and Punch go back to how they started. Layers and the background stay as they are.</p>
+					<footer class="flex with-gap" translate="yes">
+						<button type="submit" value="cancel" class="depth rounded with-padding" autofocus translate="yes">Cancel</button>
+						<button type="submit" value="reset" class="depth rounded alert with-padding" translate="yes">Reset</button>
+					</footer>
+				</form>
+			</div>
+		</dialog>
 	</dialog>
 </body>
 

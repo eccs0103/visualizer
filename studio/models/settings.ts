@@ -55,6 +55,17 @@ export class VisualizationSettings extends Model {
 	@Field(LayerSettings, { name: "lyrics" })
 	lyrics: LayerSettings = new LayerSettings("Lyrics", 1, Blend.normal);
 
+	reset(): void {
+		const fresh = new VisualizationSettings();
+		this.quality = fresh.quality;
+		this.smoothing = fresh.smoothing;
+		this.focus = fresh.focus;
+		this.spread = fresh.spread;
+		this.boost = fresh.boost;
+		this.tilt = fresh.tilt;
+		this.punch = fresh.punch;
+	}
+
 	reconcile(declared: readonly Layer[]): void {
 		const kept: LayerSettings[] = [];
 		for (const entry of this.layers) {

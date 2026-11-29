@@ -111,6 +111,7 @@ export class PanelController extends Controller<[BufferedCell<typeof Settings>, 
 		window.addEventListener("keydown", async (event) => {
 			if (event.code !== "Tab") return;
 			if (event.repeat) return;
+			if (dialogConfigurator.querySelector("dialog[open]") !== null) return;
 			event.preventDefault();
 			await this.#toggle(event.shiftKey ? Panel.playlist : Panel.configurator);
 		});
