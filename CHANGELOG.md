@@ -1,3 +1,11 @@
+## 3.10.1 (30.11.2026)
+- Files that can't be added (not a playable song, or lyrics with no song of the same name) are reported: a warning beside the playlist button names the file or counts them, and opens the playlist, which tells why for each one. It stays until the playlist is closed.
+- When a **Play once** playlist or a **Shuffle** pass ends, the studio returns to the first song and waits there, with its name on screen.
+- Clearing **Rate** or **Quality** and leaving the field keeps its last value instead of jumping to the minimum.
+- Clicking outside the **Reset** window closes it without resetting.
+- <kbd>Esc</kbd> while dragging a song or a layer cancels the drag and keeps the panel open; before, the panel closed and the row still moved on release.
+- The warning icons on the main screen keep their size on narrow screens.
+
 ## 3.10.0 (29.11.2026)
 - The studio panels are rebuilt on React; they look and work the same.
 - Pressing <kbd>↑</kbd>/<kbd>↓</kbd> on a drag handle while a row is being dragged no longer moves it a second time.
