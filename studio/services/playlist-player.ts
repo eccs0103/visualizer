@@ -5,6 +5,7 @@ import { BufferedCell, type PortableStore } from "adaptive-extender/web";
 import { Playlist, PlaybackMode, Track } from "../models/playlist.js";
 import { type Reorder } from "../models/reorder.js";
 import { Row, FileRow, TextRow } from "../models/rows.js";
+import { Rejection } from "../models/rejection.js";
 
 //#region Playlist player
 export interface PlaylistPlayerEventMap {
@@ -17,6 +18,7 @@ export class PlaylistPlayer extends EventTarget {
 	#store: PortableStore<typeof FileRow, "id">;
 	#lyrics: PortableStore<typeof TextRow, "id">;
 	#cell: BufferedCell<typeof Playlist>;
+	#rejection: Rejection | null = null;
 
 	constructor(audioPlayer: HTMLAudioElement, store: PortableStore<typeof FileRow, "id">, lyrics: PortableStore<typeof TextRow, "id">, cell: BufferedCell<typeof Playlist>) {
 		super();
@@ -44,6 +46,7 @@ export class PlaylistPlayer extends EventTarget {
 	get mode(): PlaybackMode { return this.#playlist.mode; }
 	get isEmpty(): boolean { return this.#playlist.isEmpty; }
 	get current(): Track | null { return this.#playlist.current; }
+	get rejection(): Rejection | null { return this.#rejection; }
 
 	static #lyricsExtensions = new Set([".lrc", ".txt"]);
 
@@ -59,7 +62,7 @@ export class PlaylistPlayer extends EventTarget {
 		try {
 			await Promise.withSignal((signal, resolve, reject) => {
 				probe.addEventListener("loadedmetadata", event => resolve(), { signal });
-				probe.addEventListener("error", event => reject(new Error(`Failed to read metadata for '${file.name}'`)), { signal });
+				probe.addEventListener("error", event => reject(new Error(`'${file.name}' is not a song this browser can play`)), { signal });
 				probe.src = url;
 			});
 			return probe.duration.insteadNaN(0);
@@ -166,7 +169,7 @@ export class PlaylistPlayer extends EventTarget {
 		return imports;
 	}
 
-	async #import(track: Track, file: File): Promise<Error | null> {
+	async #import(track: Track, file: File): Promise<Rejection | null> {
 		try {
 			const duration = await PlaylistPlayer.#probeDuration(file);
 			await this.#store.insert(new FileRow(track.id, file));
@@ -174,14 +177,14 @@ export class PlaylistPlayer extends EventTarget {
 			return null;
 		} catch (reason) {
 			this.#playlist.remove(track.id);
-			return Error.from(reason);
+			return new Rejection(file.name, Error.from(reason).message);
 		} finally {
 			this.#emitChange();
 		}
 	}
 
-	async #drain(imports: ReadonlyMap<Track, File>): Promise<Error | null> {
-		let failure: Error | null = null;
+	async #drain(imports: ReadonlyMap<Track, File>): Promise<Rejection | null> {
+		let failure: Rejection | null = null;
 		for (const [track, file] of imports) {
 			const reason = await this.#import(track, file);
 			if (reason === null) continue;
@@ -191,13 +194,18 @@ export class PlaylistPlayer extends EventTarget {
 		return failure;
 	}
 
-	async #attachLyrics(files: readonly File[]): Promise<void> {
+	async #attachLyrics(files: readonly File[]): Promise<Rejection | null> {
+		let failure: Rejection | null = null;
 		for (const file of files) {
 			const signature = Track.probeSignature(file.name);
 			const track = this.#playlist.tracks.find(track => track.signature === signature);
-			if (track === undefined) continue;
+			if (track === undefined) {
+				failure ??= new Rejection(file.name, `'${file.name}' has no song with the same name in the playlist`);
+				continue;
+			}
 			await this.setLyrics(track, await file.text(), null);
 		}
+		return failure;
 	}
 
 	async #preselect(wasEmpty: boolean): Promise<void> {
@@ -217,14 +225,18 @@ export class PlaylistPlayer extends EventTarget {
 		this.#emitChange();
 
 		const failure = await this.#drain(imports);
-		await this.#attachLyrics(files.filter(file => PlaylistPlayer.#isLyricsFile(file)));
+		const orphan = await this.#attachLyrics(files.filter(file => PlaylistPlayer.#isLyricsFile(file)));
+		this.#rejection = failure ?? orphan;
 		await this.#preselect(wasEmpty);
 
 		this.#emitChange();
 		void this.#persist();
+	}
 
-		if (failure === null) return;
-		throw failure;
+	dismiss(): void {
+		if (this.#rejection === null) return;
+		this.#rejection = null;
+		this.#emitChange();
 	}
 
 	async remove(id: string): Promise<void> {
@@ -253,8 +265,9 @@ export class PlaylistPlayer extends EventTarget {
 	}
 
 	async advance(): Promise<Track | null> {
-		const track = this.#playlist.advance();
-		await this.#commit(track, track !== null);
+		const playlist = this.#playlist;
+		const track = playlist.advance();
+		await this.#commit(track ?? playlist.current, track !== null);
 		return track;
 	}
 

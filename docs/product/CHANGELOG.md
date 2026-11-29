@@ -2,6 +2,13 @@
 
 All notable changes to this product vision are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-11-30
+
+### Added
+
+- [0015](decisions/0015-a-finished-playlist-returns-to-its-first-song.md) A finished playlist returns to its first song and waits
+- [0016](decisions/0016-files-that-cannot-be-added-are-reported-beside-the-playlist.md) A file that can't be added is reported beside the playlist button
+
 ## 2026-11-24
 
 ### Added

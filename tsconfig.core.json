@@ -10,6 +10,7 @@
 		"studio/models/blend.ts",
 		"studio/models/lrclib-result.ts",
 		"studio/models/lyrics.ts",
+		"studio/models/rejection.ts",
 		"studio/models/reorder.ts",
 		"studio/models/splitter-catalog.ts",
 		"studio/models/splitter-status.ts",

@@ -22,18 +22,23 @@ export interface OptionNumberProps {
 
 export function OptionNumber({ id, title, definition, min, max, step, value, onCommit, children }: OptionNumberProps): ReactElement {
 	const refInput: RefObject<HTMLInputElement | null> = useRef(null);
+	const refCommitted: RefObject<number> = useRef(value);
 
 	useEffect(() => {
 		const input = refInput.current;
 		if (input === null) return;
 		input.value = String(value);
+		refCommitted.current = value;
 	}, [value]);
 
 	useEffect(() => {
 		const input = refInput.current;
 		if (input === null) return;
 		const controller = new AbortController();
-		input.addEventListener("change", event => input.value = String(onCommit(Number(input.value))), { signal: controller.signal });
+		input.addEventListener("change", (event) => {
+			if (!Number.isNaN(input.valueAsNumber)) refCommitted.current = onCommit(input.valueAsNumber);
+			input.value = String(refCommitted.current);
+		}, { signal: controller.signal });
 		return () => controller.abort();
 	}, [onCommit]);
 

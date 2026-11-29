@@ -178,7 +178,10 @@ export class Playlist extends Model {
 
 	#continue(): Track | null {
 		if (this.index < 0) { this.index = 0; return this.current; }
-		if (this.index + 1 >= this.tracks.length) return null;
+		if (this.index + 1 >= this.tracks.length) {
+			this.index = 0;
+			return null;
+		}
 		this.index++;
 		return this.current;
 	}
@@ -200,6 +203,8 @@ export class Playlist extends Model {
 				return this.current;
 			}
 		}
+		this.index = 0;
+		this.#queue = null;
 		return null;
 	}
 

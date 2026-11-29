@@ -2,7 +2,7 @@
 
 > For music listeners who want to see their own songs come alive, Visualizer is a free browser music visualizer that splits each song into its instruments and lets every effect follow its own one.
 
-Updated 2026-11-24 · [Decisions](decisions/README.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Glossary](GLOSSARY.md)
+Updated 2026-11-30 · [Decisions](decisions/README.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Glossary](GLOSSARY.md)
 
 ## Target users
 
@@ -49,3 +49,5 @@ Updated 2026-11-24 · [Decisions](decisions/README.md) · [Changelog](CHANGELOG.
 9. Developer settings appear only on request; visitors see a simple panel ([0012](decisions/0012-developers-get-extra-settings-on-request.md)).
 10. The app never changes the visitor's choices; it measures, warns in plain words and lets them decide ([0013](decisions/0013-the-app-never-changes-your-choices.md)).
 11. Quality alone sets how detailed and how heavy the picture is: 10 is the normal look, and the same Quality draws the same detail on every screen ([0014](decisions/0014-quality-alone-decides-detail-and-load.md)).
+12. A finished playlist returns to its first song, stopped, with its name on screen, like popular players ([0015](decisions/0015-a-finished-playlist-returns-to-its-first-song.md)).
+13. A file that can't be added is never dropped silently: a warning beside the playlist button names it and opens the playlist with the reason; settings warnings stay by the settings button ([0016](decisions/0016-files-that-cannot-be-added-are-reported-beside-the-playlist.md)).

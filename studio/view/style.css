@@ -33,6 +33,9 @@ div#interface {
 
 div#interface > *#audio-control {
 	grid-area: audio-control-area;
+	grid-column: 1 / -1;
+	justify-self: start;
+	max-width: 50%;
 }
 
 button#open-playlist > span.icon {
@@ -41,14 +44,28 @@ button#open-playlist > span.icon {
 
 div#interface > *#audio-auxiliary {
 	grid-area: audio-auxiliary-area;
+	grid-column: 1 / -1;
+	justify-self: end;
+	max-width: 50%;
 }
 
 button#open-configurator > span.icon {
 	--url: url(../../assets/icons/sliders.svg);
 }
 
-button#notice > span.icon {
+button#notice > span.icon,
+button#playlist-notice > span.icon {
 	--url: url(../../assets/icons/triangle-exclamation.svg);
+	flex-shrink: 0;
+}
+
+button#playlist-notice {
+	min-width: 0;
+}
+
+b#playlist-notice-text {
+	white-space: nowrap;
+	overflow: hidden;
 }
 
 div#interface > *#transport-bar {

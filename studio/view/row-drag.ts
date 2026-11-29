@@ -96,6 +96,7 @@ export class RowDrag extends EventTarget {
 		list.addEventListener("pointerup", this.#onPointerUp.bind(this), { signal });
 		list.addEventListener("pointercancel", this.#onPointerCancel.bind(this), { signal });
 		list.addEventListener("keydown", this.#onKeyDown.bind(this), { signal });
+		list.addEventListener("keydown", this.#onEscape.bind(this), { signal });
 	}
 
 	dispose(): void {
@@ -154,6 +155,15 @@ export class RowDrag extends EventTarget {
 	#onPointerCancel(event: PointerEvent): void {
 		const gesture = this.#gesture;
 		if (gesture === null) return;
+		gesture.cancel();
+		this.#gesture = null;
+	}
+
+	#onEscape(event: KeyboardEvent): void {
+		if (event.code !== "Escape") return;
+		const gesture = this.#gesture;
+		if (gesture === null) return;
+		event.preventDefault();
 		gesture.cancel();
 		this.#gesture = null;
 	}

@@ -21,7 +21,7 @@ export function ResetDialog({ ref, visualization, onConfirm }: ResetDialogProps)
 	};
 
 	return (
-		<dialog ref={ref} id="reset" className="pop-up layer rounded" aria-labelledby="reset-title" onClose={(event) => close(event.currentTarget)}>
+		<dialog ref={ref} id="reset" className="pop-up layer rounded" closedby="any" aria-labelledby="reset-title" onClose={(event) => close(event.currentTarget)}>
 			<div className="container flex column with-gap with-padding large-padding">
 				<form method="dialog" className="contents">
 					<h3 id="reset-title">Reset <span id="reset-visualization" translate="no">{visualization}</span>?</h3>

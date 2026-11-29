@@ -26,7 +26,7 @@ export function PlaylistDialog({ ref, player, drop, onClose }: PlaylistDialogPro
 	const refLoader: RefObject<HTMLInputElement | null> = useRef(null);
 	const refTracks: RefObject<HTMLOListElement | null> = useRef(null);
 	const keep = useKeptFocus();
-	const { tracks, index, mode } = player;
+	const { tracks, index, mode, rejection } = player;
 
 	useEffect(() => {
 		const controller = new AbortController();
@@ -81,7 +81,7 @@ export function PlaylistDialog({ ref, player, drop, onClose }: PlaylistDialogPro
 	};
 
 	return (
-		<dialog ref={ref} id="playlist" className="layer rounded flex column with-gap">
+		<dialog ref={ref} id="playlist" className="layer rounded flex column with-gap" onClose={(event) => player.dismiss()}>
 			<input ref={refLoader} id="audio-loader" type="file" accept="audio/*,.lrc,.txt" multiple hidden onInput={(event) => load(event.currentTarget)} />
 			<div className="layer with-padding large-padding flex alt-center with-gap">
 				<button id="close-playlist" type="button" className="flex alt-center with-gap" title="Close (Esc)" onClick={close}>
@@ -96,6 +96,7 @@ export function PlaylistDialog({ ref, player, drop, onClose }: PlaylistDialogPro
 				{tracks.map((track, position) => <TrackRow key={track.id} track={track} active={position === index} onActivate={() => player.activate(position)} onRemove={() => player.remove(track.id)} />)}
 			</ol>
 			<span id="playlist-empty" className="description with-inline-padding large-padding" hidden={tracks.length > 0}>No songs yet. Add some to get started.</span>
+			<span id="playlist-failure" className="alert with-inline-padding large-padding" hidden={rejection === null}>{rejection?.message}</span>
 			<span id="playlist-hint" className="description with-inline-padding large-padding">Drop songs anywhere on the page to add them. To add lyrics to a song, add a .lrc file with the same name. Drag a song by its handle to change the order.</span>
 			<div className="layer flex column">
 				<button id="playlist-add" type="button" className="with-padding large-padding flex center with-gap" onClick={browse}>
