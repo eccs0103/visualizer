@@ -161,6 +161,7 @@ export class RowDrag extends EventTarget {
 	#onKeyDown(event: KeyboardEvent): void {
 		const step = Keyboard.vertical(event.code);
 		if (step === 0) return;
+		if (this.#gesture !== null) return;
 		if (this.#findHandle(event) === undefined) return;
 		const row = this.#findRow(event);
 		if (row === undefined) return;
