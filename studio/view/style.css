@@ -139,11 +139,46 @@ hr:has(+ details#ai):not(:has(+ details#ai > section.option:not([hidden]))) {
 	display: none;
 }
 
-dialog#configurator summary {
-	cursor: pointer;
+dialog#configurator details {
+	interpolate-size: allow-keywords;
 
-	& > h2 {
-		display: inline;
+	&::details-content {
+		display: flex;
+		flex-direction: column;
+		row-gap: var(--size-gap);
+		block-size: 0;
+		overflow: clip;
+		transition: block-size var(--time-duration), content-visibility var(--time-duration) allow-discrete;
+	}
+
+	&[open]::details-content {
+		block-size: auto;
+	}
+
+	& > summary {
+		justify-content: space-between;
+		list-style: none;
+		cursor: pointer;
+
+		&::-webkit-details-marker {
+			display: none;
+		}
+
+		& > span.icon {
+			--url: url(../../assets/icons/chevron-down.svg);
+			transition: rotate var(--time-duration);
+		}
+	}
+
+	&:not([open]) > summary > span.icon {
+		rotate: -90deg;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&::details-content,
+		& > summary > span.icon {
+			transition: none;
+		}
 	}
 }
 
