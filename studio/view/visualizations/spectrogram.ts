@@ -260,13 +260,14 @@ Registry.attach("Spectrogram", class Spectrogram extends Visualization {
 		context.fillStyle = stroke;
 		context.font = `600 ${size}px sans-serif`;
 		const presence = progress === null ? 1 : Spectrogram.#fadeIn.apply(progress) * (1 - Spectrogram.#fadeOut.apply(progress));
-		const opened = min(context.measureText(current).width, reach) * (progress === null ? 1 : progress);
+		const extent = min(context.measureText(current).width, reach);
+		const opened = extent * (progress === null ? 1 : progress);
 		context.globalAlpha = presence * Spectrogram.#dim;
 		context.fillText(current, 0, y, reach);
 		context.globalAlpha = presence;
 		context.save();
 		context.beginPath();
-		context.rect(-opened / 2, y - size, opened, size * 2);
+		context.rect(-extent / 2, y - size, opened, size * 2);
 		context.clip();
 		context.fillText(current, 0, y, reach);
 		context.restore();

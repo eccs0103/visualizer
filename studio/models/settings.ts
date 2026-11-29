@@ -91,6 +91,7 @@ export interface SettingsScheme {
 	splitter_model: string | undefined;
 	visualization: string;
 	attachments: Record<string, VisualizationSettingsScheme>;
+	folded: string[];
 }
 
 export class Settings extends Model {
@@ -121,6 +122,9 @@ export class Settings extends Model {
 	@Field(Map.AsRecord(VisualizationSettings), { name: "attachments" })
 	attachments: Map<string, VisualizationSettings> = new Map(Array.from(Registry.names(), name => [name, new VisualizationSettings()]));
 
+	@Field(Set.Of(String), { name: "folded" })
+	folded: Set<string> = new Set();
+
 	get configuration(): VisualizationSettings {
 		return ReferenceError.suppress(this.attachments.get(this.visualization), `Missing configurations for visualization '${this.visualization}'`);
 	}
@@ -133,6 +137,16 @@ export class Settings extends Model {
 		if (!Registry.has(this.visualization)) this.visualization = Registry.default;
 		const { model } = this;
 		if (model === undefined || catalog.find(model) === null) this.model = catalog.first.folder;
+	}
+
+	folds(id: string): boolean {
+		return this.folded.has(id);
+	}
+
+	fold(id: string, closed: boolean): void {
+		const { folded } = this;
+		if (closed) folded.add(id);
+		else folded.delete(id);
 	}
 
 	choice(catalog: SplitterCatalog): SplitterModel {

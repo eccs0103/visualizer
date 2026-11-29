@@ -134,8 +134,17 @@ li > span.content > span.lyrics-mark > span.icon {
 	--url: url(../../assets/icons/align-left.svg);
 }
 
-div#ai:not(:has(> section.option:not([hidden]))) {
+details#ai:not(:has(> section.option:not([hidden]))),
+hr:has(+ details#ai):not(:has(+ details#ai > section.option:not([hidden]))) {
 	display: none;
+}
+
+dialog#configurator summary {
+	cursor: pointer;
+
+	& > h2 {
+		display: inline;
+	}
 }
 
 output#visualizer-splitter,

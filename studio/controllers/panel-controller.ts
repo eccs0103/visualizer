@@ -99,6 +99,15 @@ export class PanelController extends Controller<[BufferedCell<typeof Settings>, 
 			await this.#activate(Panel.none);
 		});
 
+		const settings = cell.content;
+		for (const details of dialogConfigurator.querySelectorAll("details")) {
+			details.open = !settings.folds(details.id);
+			details.addEventListener("toggle", async (event) => {
+				settings.fold(details.id, !details.open);
+				await cell.save(500);
+			});
+		}
+
 		window.addEventListener("keydown", async (event) => {
 			if (event.code !== "Tab") return;
 			if (event.repeat) return;
