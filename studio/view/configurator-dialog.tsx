@@ -57,7 +57,7 @@ export function ConfiguratorDialog({ ref, developer, cell, catalog, visualizer, 
 	};
 
 	return (
-		<dialog ref={ref} id="configurator" className="layer rounded flex column with-gap">
+		<dialog ref={ref} id="configurator" className="layer rounded flex column with-gap" closedby="any">
 			<div className="layer with-padding large-padding flex reversed">
 				<button id="close-configurator" type="button" className="flex alt-center with-gap" title="Close (Esc)" onClick={close}>
 					<span className="icon with-padding small-padding">Close configurator</span>

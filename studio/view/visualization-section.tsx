@@ -82,7 +82,7 @@ export function VisualizationSection({ cell, visualizer, onSelect, onReset }: Vi
 				<section className="option">
 					<h4 className="title">Reset</h4>
 					<span className="definition description">Puts Quality, Smoothing, Focus, Spread, Boost, Tilt and Punch of this visualization back to how they started. Layers and the background stay as they are.</span>
-					<button id="visualization-reset" type="button" className="value rounded depth alert with-padding flex alt-center with-gap" title="Reset" onClick={onReset}>
+					<button id="visualization-reset" type="button" className="value rounded depth warn with-padding flex alt-center with-gap" title="Reset" onClick={onReset}>
 						<span className="icon in-line"></span>
 						<span>Reset</span>
 					</button>

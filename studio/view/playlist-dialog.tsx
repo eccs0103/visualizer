@@ -81,7 +81,7 @@ export function PlaylistDialog({ ref, player, drop, onClose }: PlaylistDialogPro
 	};
 
 	return (
-		<dialog ref={ref} id="playlist" className="layer rounded flex column with-gap" onClose={(event) => player.dismiss()}>
+		<dialog ref={ref} id="playlist" className="layer rounded flex column with-gap" closedby="any" onClose={(event) => player.dismiss()}>
 			<input ref={refLoader} id="audio-loader" type="file" accept="audio/*,.lrc,.txt" multiple hidden onInput={(event) => load(event.currentTarget)} />
 			<div className="layer with-padding large-padding flex alt-center with-gap">
 				<button id="close-playlist" type="button" className="flex alt-center with-gap" title="Close (Esc)" onClick={close}>

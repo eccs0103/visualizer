@@ -28,7 +28,7 @@ export function ResetDialog({ ref, visualization, onConfirm }: ResetDialogProps)
 					<p className="description">Quality, Smoothing, Focus, Spread, Boost, Tilt and Punch go back to how they started. Layers and the background stay as they are.</p>
 					<footer className="flex with-gap">
 						<button type="submit" value="cancel" className="depth rounded with-padding" autoFocus>Cancel</button>
-						<button type="submit" value="reset" className="depth rounded alert with-padding">Reset</button>
+						<button type="submit" value="reset" className="depth rounded warn with-padding">Reset</button>
 					</footer>
 				</form>
 			</div>

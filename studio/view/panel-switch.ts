@@ -27,10 +27,6 @@ export class PanelSwitch {
 				settings.panel = Panel.none;
 				await cell.save(500);
 			}, { signal });
-			dialog.addEventListener("click", async (event) => {
-				if (!this.#isOutside(dialog, event)) return;
-				await this.activate(Panel.none);
-			}, { signal });
 		}
 	}
 
@@ -45,12 +41,6 @@ export class PanelSwitch {
 		}
 		await dialog.animate([{ opacity: "1", easing: "ease-out" }, { opacity: "0" }], { duration, fill }).finished;
 		dialog.close();
-	}
-
-	#isOutside(dialog: HTMLDialogElement, event: MouseEvent): boolean {
-		if (event.target !== dialog) return false;
-		const { left, right, top, bottom } = dialog.getBoundingClientRect();
-		return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
 	}
 
 	async activate(next: Panel): Promise<void> {
