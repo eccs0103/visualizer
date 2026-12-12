@@ -7,7 +7,7 @@ import { ModelTap } from "./model-tap.js";
 import { type StemGrid } from "../models/stem-weights.js";
 import { Smoother } from "./visualization-tools.js";
 
-const { trunc, sqrt, sqpw, log, log2, log10, round, max, min, abs } = Math;
+const { trunc, sqrt, sqpw, log2, log10, round, max, min } = Math;
 
 //#region Spectrum frame
 export class SpectrumFrame {
@@ -65,25 +65,18 @@ export class Dj {
 	static #beat: number = 0.25;
 	static #calm: number = 0.111;
 	static #wild: number = 0.25;
-	static #blink: number = 1;
-	static #restless: number = 0.9;
-	static #wildest: number = 0.99;
-	static #reach: number = 0.375;
+	static #glance: number = 1;
 
 	#quiet: Smoother = new Smoother(Dj.#release, -90);
 	#loud: Smoother = new Smoother(Dj.#release, -30);
 	#balance: Smoother = new Smoother(Dj.#patience, 0);
 	#trend: Smoother | null = null;
 	#variance: Smoother = new Smoother(Dj.#window, 0);
-	#flicker: Smoother = new Smoother(Dj.#blink, 0);
 	#levels: Distribution = new Distribution(-240, 60, 1);
-	#flickers: Distribution = new Distribution(0, 0.2, 0.0002);
 	#heard: number = 0;
 	#ceiling: number;
-	#base: number;
 	#sorted: Float32Array<ArrayBuffer> = new Float32Array(0);
-	#shown: Float32Array<ArrayBuffer> = new Float32Array(0);
-	#shown2: Float32Array<ArrayBuffer> = new Float32Array(0);
+	#fullness: Smoother;
 	#focus: Smoother;
 	#spread: Smoother;
 	#boost: Smoother;
@@ -94,7 +87,7 @@ export class Dj {
 	constructor(configuration: VisualizationSettings) {
 		const glide = Dj.#glide;
 		this.#ceiling = configuration.focus + configuration.spread;
-		this.#base = configuration.smoothing;
+		this.#fullness = new Smoother(Dj.#glance, 1 - configuration.smoothing);
 		this.#focus = new Smoother(glide, configuration.focus);
 		this.#spread = new Smoother(glide, configuration.spread);
 		this.#boost = new Smoother(glide, configuration.boost);
@@ -123,7 +116,6 @@ export class Dj {
 
 	forget(): void {
 		this.#levels.clear();
-		this.#flickers.clear();
 		this.#heard = 0;
 	}
 
@@ -137,18 +129,27 @@ export class Dj {
 		if (heard < Dj.#warmup) return;
 		const levels = this.#levels;
 		const lift = 20 * log10(this.#boost.value);
-		const flicker = this.#jitter(frame);
 		this.#follow(frame, lift);
 		const loudest = ReferenceError.suppress(levels.percentile(Dj.#high), "The song's memory is empty");
 		const quiet = this.#quiet.value;
-		const loud = max(this.#loud.value, this.#hold(loudest + lift, lift));
+		const own = max(this.#loud.value, loudest + lift);
+		const loud = max(own, this.#hold(loudest + lift, lift));
+		this.#fill(frame, quiet, own);
 		const spread = Dj.#between((loud - quiet) / 2, AudiosetManager.minSpread, AudiosetManager.maxSpread);
 		this.#focus.push(Dj.#between((loud + quiet) / 2, AudiosetManager.minFocus, AudiosetManager.maxFocus), delta);
 		this.#spread.push(spread, delta);
 		this.#boost.push(Dj.#between(10 ** ((this.#ceiling - loudest) / 20), AudiosetManager.minBoost, AudiosetManager.maxBoost), delta);
 		this.#tilt.push(this.#lean(source), delta);
 		this.#punch.push(this.#squeeze(source, spread), delta);
-		this.#smoothing.push(this.#softness(flicker), delta);
+		this.#smoothing.push(1 - this.#fullness.value, delta);
+	}
+
+	#fill(frame: SpectrumFrame, floor: number, ceiling: number): void {
+		const { band, delta } = frame;
+		const width = max(Number.EPSILON, ceiling - floor);
+		let total = 0;
+		for (let index = 0; index < band.length; index++) total += Dj.#between((band[index] - floor) / width, 0, 1);
+		this.#fullness.push(total / band.length, delta);
 	}
 
 	#hold(ceiling: number, lift: number): number {
@@ -167,31 +168,6 @@ export class Dj {
 		const loud = this.#loud;
 		this.#quiet.push(Dj.#percentile(sorted, Dj.#low), delta);
 		loud.chase(high, delta, high > loud.value ? Dj.#attack : Dj.#release);
-	}
-
-	#jitter(frame: SpectrumFrame): number {
-		const { band, delta } = frame;
-		const spread = this.#spread.value;
-		const floor = this.#focus.value - spread;
-		const width = 2 * spread;
-		const flicker = this.#flicker;
-		if (this.#shown.length !== band.length) {
-			this.#shown = new Float32Array(band.length);
-			this.#shown2 = new Float32Array(band.length);
-		}
-		const shown = this.#shown;
-		const shown2 = this.#shown2;
-		let total = 0;
-		for (let index = 0; index < band.length; index++) {
-			const value = Dj.#between((band[index] - floor) / width, 0, 1);
-			const step = value - shown[index];
-			const step2 = shown[index] - shown2[index];
-			if (step * step2 < 0) total += min(abs(step), abs(step2));
-			shown2[index] = shown[index];
-			shown[index] = value;
-		}
-		flicker.push(total / band.length, delta);
-		return flicker.value;
 	}
 
 	#lean(source: SpectrumFrame): number {
@@ -226,16 +202,6 @@ export class Dj {
 		const swing = sqrt(variance.value) / spread;
 		const calm = Dj.#calm;
 		return Dj.#between((swing - calm) / (Dj.#wild - calm), AudiosetManager.minPunch, AudiosetManager.maxPunch);
-	}
-
-	#softness(flicker: number): number {
-		const flickers = this.#flickers;
-		const base = this.#base;
-		flickers.add(flicker);
-		const restless = flickers.percentile(Dj.#restless);
-		const wildest = flickers.percentile(Dj.#wildest);
-		if (restless === null || wildest === null || wildest <= restless || flicker <= restless) return base;
-		return base + (1 - base) * Dj.#reach * min(1, log(flicker / restless) / log(wildest / restless));
 	}
 }
 //#endregion
