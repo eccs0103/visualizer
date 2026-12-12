@@ -633,9 +633,13 @@ export class Smoother {
 	get value(): number { return this.#value; }
 
 	push(target: number, delta: number): void {
+		this.chase(target, delta, this.#seconds);
+	}
+
+	chase(target: number, delta: number, seconds: number): void {
 		if (!Number.isFinite(delta) || delta <= 0) return;
 		const value = this.#value;
-		this.#value = value + (target - value) * (1 - exp(-delta / this.#seconds));
+		this.#value = value + (target - value) * (1 - exp(-delta / seconds));
 	}
 
 	raise(floor: number): void {

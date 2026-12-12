@@ -9,6 +9,7 @@ import { Settings, LegacySettings } from "../models/settings.js";
 import { Playlist } from "../models/playlist.js";
 import { FileRow, TextRow } from "../models/rows.js";
 import { Visualizer } from "../services/visualizer.js";
+import { Dj } from "../services/audioset-manager.js";
 import { WakeGuard } from "../services/wake-guard.js";
 import { PlaylistPlayer } from "../services/playlist-player.js";
 import { ClipRecorder } from "../services/clip-recorder.js";
@@ -77,6 +78,7 @@ class StudioController extends Controller {
 		visualizer.rate = settings.rate;
 		visualizer.visualization = settings.visualization;
 		visualizer.manager.apply(settings.configuration);
+		if (settings.dj) visualizer.manager.dj = new Dj(settings.configuration);
 		visualizer.shake = settings.shake;
 		visualizer.splitter.model = settings.pick(catalog);
 		for (const [name, { layers, background, lyrics: lines }] of settings.attachments) visualizer.arrange(name, layers, background, lines);
@@ -84,6 +86,7 @@ class StudioController extends Controller {
 		const sync = new LyricsSync(new LyricsFinder(player, settings), audioPlayer, visualizer);
 		sync.enabled = settings.lyrics;
 		player.addEventListener("track", event => void sync.load(event.detail));
+		player.addEventListener("track", event => visualizer.manager.dj?.forget());
 		const library = new BackgroundLibrary(visualizer);
 		const drop = new FileDrop(body);
 

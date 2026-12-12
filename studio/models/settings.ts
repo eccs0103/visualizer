@@ -100,6 +100,7 @@ export interface SettingsScheme {
 	shake: number;
 	splitter: boolean;
 	splitter_model: string | undefined;
+	dj: boolean;
 	visualization: string;
 	attachments: Record<string, VisualizationSettingsScheme>;
 	folded: string[];
@@ -126,6 +127,9 @@ export class Settings extends Model {
 
 	@Field(Optional.Of(String), { name: "splitter_model" })
 	model: string | undefined = undefined;
+
+	@Field(Boolean, { name: "dj" })
+	dj: boolean = true;
 
 	@Field(String, { name: "visualization" })
 	visualization: string = Registry.default;

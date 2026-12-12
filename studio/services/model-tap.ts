@@ -2,6 +2,7 @@
 
 import "adaptive-extender/web";
 import { type StemGrid } from "../models/stem-weights.js";
+import { type SpectrumFrame } from "./audioset-manager.js";
 
 //#region Model tap
 export class ModelTap {
@@ -21,6 +22,10 @@ export class ModelTap {
 		analyser.maxDecibels = ModelTap.#ceiling;
 		source.connect(analyser);
 		this.#bytes = new Uint8Array(analyser.frequencyBinCount);
+	}
+
+	read(frame: SpectrumFrame, time: number): void {
+		frame.read(this.#analyser, time);
 	}
 
 	capture(model: Float32Array, grid: StemGrid): void {

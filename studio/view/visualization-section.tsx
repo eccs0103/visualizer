@@ -52,6 +52,25 @@ export function VisualizationSection({ cell, visualizer, onSelect, onReset }: Vi
 		return () => controller.abort();
 	}, [visualizer]);
 
+	useEffect(() => {
+		const controller = new AbortController();
+		const interval = 50;
+		let last = 0;
+		let steered = false;
+		visualizer.addEventListener("update", (event) => {
+			const steering = visualizer.manager.dj !== null;
+			if (!steering && !steered) return;
+			steered = steering;
+			const now = performance.now();
+			if (steering && now - last < interval) return;
+			last = now;
+			refresh();
+		}, { signal: controller.signal });
+		return () => controller.abort();
+	}, [visualizer]);
+
+	const steering = manager.dj !== null;
+
 	const save = (): void => {
 		refresh();
 		void cell.save(500);
@@ -73,12 +92,12 @@ export function VisualizationSection({ cell, visualizer, onSelect, onReset }: Vi
 					{Array.from(Registry.names(), name => <option key={name} value={name} translate="no">{name}</option>)}
 				</select>
 				<OptionNumber id="visualization-quality" title="Quality" definition="How much detail the visuals pick up from the music and draw. Higher is more detailed but works the computer harder. From 5 to 15." min={AudiosetManager.minQuality} max={AudiosetManager.maxQuality} step={1} value={manager.quality} onCommit={quality} />
-				<OptionRange id="visualization-smoothing" title="Smoothing" definition="How softly the visuals change. 0 reacts instantly and looks jumpy, 1 is the smoothest." min={AudiosetManager.minSmoothing} max={AudiosetManager.maxSmoothing} step={0.1} value={manager.smoothing} onInput={(value) => { manager.smoothing = value; configuration.smoothing = manager.smoothing; save(); }} />
-				<OptionRange id="visualization-focus" title="Focus" definition="Which loudness the visuals pay most attention to. Lower it for quiet music, raise it for loud music." min={AudiosetManager.minFocus} max={AudiosetManager.maxFocus} step={1} value={manager.focus} onInput={(value) => { manager.focus = value; configuration.focus = manager.focus; save(); }} />
-				<OptionRange id="visualization-spread" title="Spread" definition="How wide a range of loudness the visuals react to. Wider shows both quiet and loud parts, narrower makes the movement sharper." min={AudiosetManager.minSpread} max={AudiosetManager.maxSpread} step={1} value={manager.spread} onInput={(value) => { manager.spread = value; configuration.spread = manager.spread; save(); }} />
-				<OptionRange id="visualization-boost" title="Boost" definition="Makes the music louder for the visuals only, not for your ears. Raise it when the visuals barely move. 1 leaves it unchanged." min={AudiosetManager.minBoost} max={AudiosetManager.maxBoost} step={0.05} value={manager.boost} onInput={(value) => { manager.boost = value; configuration.boost = manager.boost; save(); }} />
-				<OptionRange id="visualization-tilt" title="Tilt" definition="Shifts attention between low and high sounds. Higher favours cymbals and voices, lower favours bass and kick drums. 0 is balanced." min={AudiosetManager.minTilt} max={AudiosetManager.maxTilt} step={0.5} value={manager.tilt} onInput={(value) => { manager.tilt = value; configuration.tilt = manager.tilt; save(); }} />
-				<OptionRange id="visualization-punch" title="Punch" definition="Evens out quiet and loud parts so beats stand out more. 0 is off." min={AudiosetManager.minPunch} max={AudiosetManager.maxPunch} step={0.05} value={manager.punch} onInput={(value) => { manager.punch = value; configuration.punch = manager.punch; save(); }} />
+				<OptionRange id="visualization-smoothing" title="Smoothing" definition="How softly the visuals change. 0 reacts instantly and looks jumpy, 1 is the smoothest." min={AudiosetManager.minSmoothing} max={AudiosetManager.maxSmoothing} step={0.1} value={manager.smoothing} disabled={steering} onInput={(value) => { manager.smoothing = value; configuration.smoothing = manager.smoothing; save(); }} />
+				<OptionRange id="visualization-focus" title="Focus" definition="Which loudness the visuals pay most attention to. Lower it for quiet music, raise it for loud music." min={AudiosetManager.minFocus} max={AudiosetManager.maxFocus} step={1} value={manager.focus} disabled={steering} onInput={(value) => { manager.focus = value; configuration.focus = manager.focus; save(); }} />
+				<OptionRange id="visualization-spread" title="Spread" definition="How wide a range of loudness the visuals react to. Wider shows both quiet and loud parts, narrower makes the movement sharper." min={AudiosetManager.minSpread} max={AudiosetManager.maxSpread} step={1} value={manager.spread} disabled={steering} onInput={(value) => { manager.spread = value; configuration.spread = manager.spread; save(); }} />
+				<OptionRange id="visualization-boost" title="Boost" definition="Makes the music louder for the visuals only, not for your ears. Raise it when the visuals barely move. 1 leaves it unchanged." min={AudiosetManager.minBoost} max={AudiosetManager.maxBoost} step={0.05} value={manager.boost} disabled={steering} onInput={(value) => { manager.boost = value; configuration.boost = manager.boost; save(); }} />
+				<OptionRange id="visualization-tilt" title="Tilt" definition="Shifts attention between low and high sounds. Higher favours cymbals and voices, lower favours bass and kick drums. 0 is balanced." min={AudiosetManager.minTilt} max={AudiosetManager.maxTilt} step={0.5} value={manager.tilt} disabled={steering} onInput={(value) => { manager.tilt = value; configuration.tilt = manager.tilt; save(); }} />
+				<OptionRange id="visualization-punch" title="Punch" definition="Evens out quiet and loud parts so beats stand out more. 0 is off." min={AudiosetManager.minPunch} max={AudiosetManager.maxPunch} step={0.05} value={manager.punch} disabled={steering} onInput={(value) => { manager.punch = value; configuration.punch = manager.punch; save(); }} />
 				<section className="option">
 					<h4 className="title">Reset</h4>
 					<span className="definition description">Puts Quality, Smoothing, Focus, Spread, Boost, Tilt and Punch of this visualization back to how they started. Layers and the background stay as they are.</span>

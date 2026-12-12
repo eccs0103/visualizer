@@ -8,6 +8,7 @@ import { type SplitterCatalog } from "../models/splitter-catalog.js";
 import { ActiveStatus, UnavailableStatus } from "../models/splitter-status.js";
 import { Stem, Stems, StemGains } from "../models/stem.js";
 import { type Visualizer } from "../services/visualizer.js";
+import { Dj } from "../services/audioset-manager.js";
 import { Keyboard } from "./keyboard.js";
 import { Fold } from "./fold.js";
 import { OptionToggle } from "./option-toggle.js";
@@ -87,6 +88,16 @@ export function AiSection({ developer, cell, catalog, visualizer }: AiSectionPro
 		void cell.save(500);
 	};
 
+	const steer = (checked: boolean): void => {
+		const { manager } = visualizer;
+		const { configuration } = settings;
+		settings.dj = checked;
+		manager.dj = checked ? new Dj(configuration) : null;
+		if (!checked) manager.apply(configuration);
+		refresh();
+		void cell.save(500);
+	};
+
 	const gain = (source: Map<Stem, number>, stem: Stem): number => ReferenceError.suppress(source.get(stem), `No gain for the '${Stem[stem]}' stem`);
 
 	const weigh = (stem: Stem, value: number): void => {
@@ -128,6 +139,14 @@ export function AiSection({ developer, cell, catalog, visualizer }: AiSectionPro
 				<StemGain stem={Stem.guitar} title="Guitar" definition="Makes the guitar stronger or weaker for the visuals. 1 leaves it exactly as the AI split it." developer={developer} value={gain(gains, Stem.guitar)} onInput={weigh} />
 				<StemGain stem={Stem.keys} title="Keys" definition="Makes the keys stronger or weaker for the visuals. 1 leaves it exactly as the AI split it." developer={developer} value={gain(gains, Stem.keys)} onInput={weigh} />
 				<StemGain stem={Stem.other} title="Other" definition="Makes everything else (strings, wind, pads…) stronger or weaker for the visuals. 1 leaves it exactly as the AI split it." developer={developer} value={gain(gains, Stem.other)} onInput={weigh} />
+			</section>
+			<section id="ai-dj" className="option">
+				<h4 className="title">DJ</h4>
+				<span className="definition description">Moves Smoothing, Focus, Spread, Boost, Tilt and Punch of the visualization by itself while the song plays, so the visuals always fit the music. Watch the sliders move under Visualization. Your own values are kept and come back when it is off.</span>
+				<input id="dj-toggle" type="checkbox" hidden checked={settings.dj} onChange={(event) => steer(event.currentTarget.checked)} />
+				<label htmlFor="dj-toggle" role="checkbox" className="value depth toggle">
+					<span className="layer knob"></span>
+				</label>
 			</section>
 		</Fold>
 	);
