@@ -374,12 +374,8 @@ Registry.attach("Stems", class Stems extends Visualization {
 	static #knee: number = 4;
 	static #rate: number = 60;
 	static #reach: number = 0.8;
-	static #short: number = 0.5;
-	static #long: number = 8;
-	static #usual: number = 0.7385;
-	static #noise: number = 0.4753;
-	static #calm: number = 0.3716;
-	static #busy: number = 0.4072;
+	static #instant: boolean = true;
+	static #short: number = 0.25;
 	static #ceiling: number = 2;
 	static #drive: number = 0.5;
 	static #cruise: number = 3.5;
@@ -415,7 +411,10 @@ Registry.attach("Stems", class Stems extends Visualization {
 	#waveform: WaveformAnalysis = new WaveformAnalysis();
 	#rhythm: SpectrumAnalysis = new SpectrumAnalysis();
 	#quick: Smoother = new Smoother(Stems.#short);
-	#settled: Smoother = new Smoother(Stems.#long, Stems.#usual);
+	#paces: number = 0;
+	#levels: number = 0;
+	#densities: number = 0;
+	#heard: number = 0;
 	#glide: Smoother = new Smoother(Stems.#ease, log(Stems.#floor));
 	#glide2: Smoother = new Smoother(Stems.#ease, log(Stems.#floor));
 	#tempo: number = 0;
@@ -485,29 +484,45 @@ Registry.attach("Stems", class Stems extends Visualization {
 		for (const stem of stems) stem.listen(sum > 0 ? hit * stem.rise / sum : 0, distance, level);
 	}
 
-	#runSpeed(audioset: Audioset, delta: number): number {
+	#runSpeed(host: Host): number {
 		const backing = this.#backing;
 		const rhythm = this.#rhythm;
 		const quick = this.#quick;
-		const settled = this.#settled;
 		const glide = this.#glide;
 		const glide2 = this.#glide2;
-		const noise = Stems.#noise;
+		const instant = Stems.#instant;
 		const tiny = Stems.#tiny;
+		const { audioset, environment } = host;
+		const { delta } = environment;
 
 		const spectrum = backing.separate(audioset);
 		rhythm.analyze(spectrum, audioset);
-		quick.push(rhythm.spectralFlux / delta / (1 / delta / Stems.#rate) ** Stems.#reach, delta);
-		if (audioset.volume >= Stems.#quiet) settled.push(quick.value, delta);
-		const signal = settled.value;
-		const power = signal * signal;
-		const weight = power / (power + noise * noise);
-		const calm = max(0, backing.level(spectrum) - Thread.silence) / Stems.#calm;
-		const busy = backing.mean(spectrum) * min(Stems.#ceiling, quick.value / max(signal, tiny)) ** Stems.#drive / Stems.#busy;
+		const flux = rhythm.spectralFlux / delta / (1 / delta / Stems.#rate) ** Stems.#reach;
+		if (instant) quick.chase(flux, delta, tiny);
+		else quick.push(flux, delta);
+		const pace = quick.value;
+		const level = max(0, backing.level(spectrum) - Thread.silence);
+		const density = backing.mean(spectrum);
+		if (audioset.volume >= Stems.#quiet) this.#remember(pace, level, density);
+		const heard = max(1, this.#heard);
+		const usual = max(this.#paces / heard, tiny);
+		const power = pace * pace;
+		const weight = power / (power + usual * usual);
+		const calm = level / max(this.#levels / heard, tiny);
+		const busy = density / max(this.#densities / heard, tiny) * min(Stems.#ceiling, pace / usual) ** Stems.#drive;
 		const blend = (1 - weight) * log(max(calm, tiny)) + weight * log(max(busy, tiny));
-		glide.push(log(max(Stems.#floor, Stems.#cruise * exp(Stems.#exponent * blend))), delta);
+		const target = log(max(Stems.#floor, Stems.#cruise * exp(Stems.#exponent * blend)));
+		if (instant) return exp(target) * this.#flow.side;
+		glide.push(target, delta);
 		glide2.push(glide.value, delta);
 		return exp(glide2.value) * this.#flow.side;
+	}
+
+	#remember(pace: number, level: number, density: number): void {
+		this.#paces += pace;
+		this.#levels += level;
+		this.#densities += density;
+		this.#heard++;
 	}
 
 	#runPace(host: Host): number {
@@ -523,7 +538,7 @@ Registry.attach("Stems", class Stems extends Visualization {
 		peak.raise(loudness.value);
 		this.#tempo = Stems.#swell.apply(loudness.value / peak.value);
 		const knee = Stems.#knee;
-		const speed = this.#runSpeed(audioset, delta);
+		const speed = this.#runSpeed(host);
 		const frequency = speed / this.#wavelength;
 		const step = delta * frequency / (1 + (frequency * delta / Stems.#stride) ** knee) ** (1 / knee);
 		const distance = delta * speed;

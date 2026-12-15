@@ -61,21 +61,25 @@ export class Dj {
 	static #strength: number = 0.5;
 	static #patience: number = 30;
 	static #warmup: number = 0.5;
-	static #window: number = 2;
-	static #beat: number = 0.25;
-	static #calm: number = 0.111;
-	static #wild: number = 0.25;
+	static #flash: number = 0.25;
+	static #crowded: number = 0.9;
+	static #crowdest: number = 0.99;
 	static #glance: number = 1;
+	static #audible: number = 1e-9;
 
 	#quiet: Smoother = new Smoother(Dj.#release, -90);
 	#loud: Smoother = new Smoother(Dj.#release, -30);
 	#balance: Smoother = new Smoother(Dj.#patience, 0);
-	#trend: Smoother | null = null;
-	#variance: Smoother = new Smoother(Dj.#window, 0);
+	#pins: Smoother = new Smoother(Dj.#flash, 0);
+	#weight: Smoother = new Smoother(Dj.#glance, 1);
 	#levels: Distribution = new Distribution(-240, 60, 1);
+	#loudnesses: Distribution = new Distribution(-240, 60, 0.5);
+	#pinned: Distribution = new Distribution(0, 1, 0.001);
 	#heard: number = 0;
+	#reached: boolean = false;
 	#ceiling: number;
 	#sorted: Float32Array<ArrayBuffer> = new Float32Array(0);
+	#sounding: Float32Array<ArrayBuffer> = new Float32Array(0);
 	#fullness: Smoother;
 	#focus: Smoother;
 	#spread: Smoother;
@@ -116,7 +120,10 @@ export class Dj {
 
 	forget(): void {
 		this.#levels.clear();
+		this.#loudnesses.clear();
+		this.#pinned.clear();
 		this.#heard = 0;
+		this.#reached = false;
 	}
 
 	measure(frame: SpectrumFrame, source: SpectrumFrame): void {
@@ -129,18 +136,19 @@ export class Dj {
 		if (heard < Dj.#warmup) return;
 		const levels = this.#levels;
 		const lift = 20 * log10(this.#boost.value);
-		this.#follow(frame, lift);
+		const audible = this.#follow(frame, lift);
 		const loudest = ReferenceError.suppress(levels.percentile(Dj.#high), "The song's memory is empty");
 		const quiet = this.#quiet.value;
-		const own = max(this.#loud.value, loudest + lift);
-		const loud = max(own, this.#hold(loudest + lift, lift));
+		const following = this.#loud.value;
+		const own = max(following, this.#weigh(source, following, loudest + lift));
+		const loud = max(own, this.#hold(following));
 		this.#fill(frame, quiet, own);
 		const spread = Dj.#between((loud - quiet) / 2, AudiosetManager.minSpread, AudiosetManager.maxSpread);
 		this.#focus.push(Dj.#between((loud + quiet) / 2, AudiosetManager.minFocus, AudiosetManager.maxFocus), delta);
 		this.#spread.push(spread, delta);
 		this.#boost.push(Dj.#between(10 ** ((this.#ceiling - loudest) / 20), AudiosetManager.minBoost, AudiosetManager.maxBoost), delta);
 		this.#tilt.push(this.#lean(source), delta);
-		this.#punch.push(this.#squeeze(source, spread), delta);
+		this.#punch.push(this.#squeeze(frame, audible), delta);
 		this.#smoothing.push(1 - this.#fullness.value, delta);
 	}
 
@@ -148,26 +156,60 @@ export class Dj {
 		const { band, delta } = frame;
 		const width = max(Number.EPSILON, ceiling - floor);
 		let total = 0;
-		for (let index = 0; index < band.length; index++) total += Dj.#between((band[index] - floor) / width, 0, 1);
-		this.#fullness.push(total / band.length, delta);
+		let visible = 0;
+		for (let index = 0; index < band.length; index++) {
+			const height = Dj.#between((band[index] - floor) / width, 0, 1);
+			if (height <= 0) continue;
+			total += height;
+			visible++;
+		}
+		this.#fullness.push(visible > 0 ? total / visible : 0, delta);
 	}
 
-	#hold(ceiling: number, lift: number): number {
-		return max(ceiling, this.#ceiling + lift);
+	#weigh(source: SpectrumFrame, following: number, remembered: number): number {
+		const { level, delta } = source;
+		const loudnesses = this.#loudnesses;
+		const weight = this.#weight;
+		loudnesses.add(level);
+		const lowest = loudnesses.percentile(Dj.#low);
+		const loudest = loudnesses.percentile(Dj.#high);
+		const share = lowest === null || loudest === null || loudest <= lowest ? 1 : Dj.#between((level - lowest) / (loudest - lowest), 0, 1);
+		weight.push(share, delta);
+		if (remembered <= following) return remembered;
+		return following + (remembered - following) * (1 - weight.value);
 	}
 
-	#follow(frame: SpectrumFrame, lift: number): void {
+	#hold(following: number): number {
+		const ceiling = this.#ceiling;
+		if (following >= ceiling) this.#reached = true;
+		return this.#reached ? -Infinity : ceiling;
+	}
+
+	#follow(frame: SpectrumFrame, lift: number): number {
 		const { band, delta } = frame;
 		const levels = this.#levels;
-		if (this.#sorted.length !== band.length) this.#sorted = new Float32Array(band.length);
+		if (this.#sorted.length !== band.length) {
+			this.#sorted = new Float32Array(band.length);
+			this.#sounding = new Float32Array(band.length);
+		}
 		const sorted = this.#sorted;
+		const sounding = this.#sounding;
 		sorted.set(band);
 		sorted.sort();
-		for (let index = 0; index < band.length; index++) levels.add(band[index] - lift);
-		const high = Dj.#percentile(sorted, Dj.#high);
+		let power = 0;
+		for (let index = 0; index < band.length; index++) {
+			levels.add(band[index] - lift);
+			power += 10 ** (band[index] / 10);
+		}
+		const audible = 10 * log10(Dj.#audible * power);
+		let count = 0;
+		for (let index = 0; index < band.length; index++) if (band[index] >= audible) sounding[count++] = band[index];
+		const heard = sounding.subarray(0, max(1, count)).sort();
+		const high = Dj.#percentile(heard, Dj.#high);
 		const loud = this.#loud;
 		this.#quiet.push(Dj.#percentile(sorted, Dj.#low), delta);
 		loud.chase(high, delta, high > loud.value ? Dj.#attack : Dj.#release);
+		return audible;
 	}
 
 	#lean(source: SpectrumFrame): number {
@@ -193,15 +235,25 @@ export class Dj {
 		return balance.value;
 	}
 
-	#squeeze(source: SpectrumFrame, spread: number): number {
-		const { level, delta } = source;
-		const trend = this.#trend ??= new Smoother(Dj.#beat, level);
-		const variance = this.#variance;
-		trend.push(level, delta);
-		variance.push((level - trend.value) ** 2, delta);
-		const swing = sqrt(variance.value) / spread;
-		const calm = Dj.#calm;
-		return Dj.#between((swing - calm) / (Dj.#wild - calm), AudiosetManager.minPunch, AudiosetManager.maxPunch);
+	#squeeze(frame: SpectrumFrame, audible: number): number {
+		const { band, delta } = frame;
+		const pins = this.#pins;
+		const pinned = this.#pinned;
+		const ceiling = this.#focus.value + this.#spread.value;
+		let heard = 0;
+		let cut = 0;
+		for (let index = 0; index < band.length; index++) {
+			const value = band[index];
+			if (value < audible) continue;
+			heard++;
+			if (value >= ceiling) cut++;
+		}
+		pins.push(heard > 0 ? cut / heard : 0, delta);
+		pinned.add(pins.value);
+		const start = pinned.percentile(Dj.#crowded);
+		const full = pinned.percentile(Dj.#crowdest);
+		if (start === null || full === null || full <= start) return AudiosetManager.minPunch;
+		return Dj.#between((pins.value - start) / (full - start), AudiosetManager.minPunch, AudiosetManager.maxPunch);
 	}
 }
 //#endregion
