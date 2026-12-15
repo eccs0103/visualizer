@@ -2,6 +2,16 @@
 
 All notable changes to this product vision are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-16
+
+### Added
+
+- [0017](decisions/0017-a-conductor-moves-the-picture-knobs.md) A conductor moves the picture knobs to fit the music
+
+### Changed
+
+- [0007](decisions/0007-an-ai-tunes-the-picture-for-you.md) An AI tunes the picture for you: superseded by 0017
+
 ## 2026-11-30
 
 ### Added

@@ -1,3 +1,9 @@
+## 3.11.0 (16.12.2026)
+- Added **Conductor** to the configurator's **Automation** section, on from the start: it moves Smoothing, Focus, Spread, Boost, Tilt and Punch of the visualization by itself while the song plays, so the visuals fit the music. The sliders show its values and are locked while it is on; your own values come back when it is off. It starts over with every new song.
+- The configurator's **AI** section is renamed **Automation**, and **Stem separation** is renamed **AI splitter**.
+- **Stems**: the threads learn the music's usual pace and loudness as it plays, and follow the rhythm at once instead of easing in.
+- Added `Smoother.chase(target, delta, seconds)` to [visualization-tools](./studio/services/visualization-tools.ts): one step towards the target with its own time constant — see [CONTRIBUTING.md](./CONTRIBUTING.md).
+
 ## 3.10.1 (30.11.2026)
 - Files that can't be added (not a playable song, or lyrics with no song of the same name) are reported: a warning beside the playlist button names the file or counts them, and opens the playlist, which tells why for each one. It stays until the playlist is closed.
 - When a **Play once** playlist or a **Shuffle** pass ends, the studio returns to the first song and waits there, with its name on screen.

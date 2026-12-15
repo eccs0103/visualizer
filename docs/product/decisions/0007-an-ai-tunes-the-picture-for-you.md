@@ -1,5 +1,5 @@
 ---
-status: deprecated
+status: superseded by 0017
 date: 2025-01-31
 decision-makers: project author
 ---

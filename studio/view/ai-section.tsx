@@ -112,10 +112,10 @@ export function AiSection({ developer, cell, catalog, visualizer }: AiSectionPro
 	if (slowed) classes += " warn";
 
 	return (
-		<Fold id="ai" title="AI" cell={cell}>
-			<span className="description">The AIs that listen to the song together with the visuals. Each one has its own job, and its settings are listed under it.</span>
+		<Fold id="ai" title="Automation" cell={cell}>
+			<span className="description">Things that work by themselves while the song plays. Each one has its own job, and its settings are listed under it.</span>
 			<section id="ai-splitter" className="option">
-				<h4 className="title">Stem separation</h4>
+				<h4 className="title">AI splitter</h4>
 				<span className="definition description">An AI listens to the song and splits it into instruments (drums, bass, vocals, guitar, keys and the rest), so the visuals can react to each one separately. It needs a browser with WebGPU. When it is off or unavailable, all instruments react together.</span>
 				<input id="splitter-toggle" type="checkbox" hidden checked={settings.splitter} onChange={(event) => toggle(event.currentTarget.checked)} />
 				<label htmlFor="splitter-toggle" role="checkbox" className="value depth toggle">
@@ -141,7 +141,7 @@ export function AiSection({ developer, cell, catalog, visualizer }: AiSectionPro
 				<StemGain stem={Stem.other} title="Other" definition="Makes everything else (strings, wind, pads…) stronger or weaker for the visuals. 1 leaves it exactly as the AI split it." developer={developer} value={gain(gains, Stem.other)} onInput={weigh} />
 			</section>
 			<section id="ai-dj" className="option">
-				<h4 className="title">DJ</h4>
+				<h4 className="title">Conductor</h4>
 				<span className="definition description">Moves Smoothing, Focus, Spread, Boost, Tilt and Punch of the visualization by itself while the song plays, so the visuals always fit the music. Watch the sliders move under Visualization. Your own values are kept and come back when it is off.</span>
 				<input id="dj-toggle" type="checkbox" hidden checked={settings.dj} onChange={(event) => steer(event.currentTarget.checked)} />
 				<label htmlFor="dj-toggle" role="checkbox" className="value depth toggle">
