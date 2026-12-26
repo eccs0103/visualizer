@@ -2,25 +2,6 @@
 
 import "adaptive-extender/worker";
 
-// Every WebGPU browser has these flag tables, but TypeScript 7.0's built-in libraries do not declare them yet.
-declare global {
-	export interface GPUBufferUsageTable {
-		MAP_READ: number;
-		COPY_SRC: number;
-		COPY_DST: number;
-		UNIFORM: number;
-		STORAGE: number;
-		QUERY_RESOLVE: number;
-	}
-
-	export interface GPUMapModeTable {
-		READ: number;
-	}
-
-	export const GPUBufferUsage: GPUBufferUsageTable;
-	export const GPUMapMode: GPUMapModeTable;
-}
-
 //#region GPU activation
 export class GpuActivation {
 	#buffer: GPUBuffer;

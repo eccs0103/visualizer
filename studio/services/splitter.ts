@@ -71,8 +71,7 @@ export class Splitter extends EventTarget {
 
 	static async #fetch(uri: Readonly<URI>): Promise<unknown> {
 		const response = await fetch(uri.href);
-		if (!response.ok) throw new ReferenceError(`Unable to load '${uri}': ${response.status} ${response.statusText}`);
-		return await response.json();
+		return await response.ensure().json();
 	}
 
 	static async #weigh(model: SplitterModel): Promise<void> {

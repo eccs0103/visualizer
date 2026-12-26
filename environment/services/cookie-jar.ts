@@ -1,6 +1,7 @@
 "use strict";
 
 import "adaptive-extender/web";
+import { Cookies } from "../models/cookies.js";
 
 //#region Cookie jar
 export class CookieJar {
@@ -8,10 +9,7 @@ export class CookieJar {
 	static #lifetime: number = 63072000;
 
 	static read(name: string): string | null {
-		const prefix = `${name}=`;
-		const entry = document.cookie.split("; ").find(pair => pair.startsWith(prefix));
-		if (entry === undefined) return null;
-		return decodeURIComponent(entry.slice(prefix.length));
+		return Cookies.read(document.cookie, name);
 	}
 
 	static write(name: string, value: string): void {

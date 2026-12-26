@@ -25,11 +25,7 @@ export function ClipToggle({ recorder }: ClipToggleProps): ReactElement {
 	const record = async (): Promise<void> => {
 		if (!recorder.isRecording) return await recorder.start();
 		const file = await recorder.stop();
-		try {
-			file.download();
-		} finally {
-			file.revoke();
-		}
+		file.download();
 	};
 
 	const toggle = async (event: MouseEvent<HTMLButtonElement>): Promise<void> => {

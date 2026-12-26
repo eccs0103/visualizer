@@ -46,6 +46,11 @@ body {
 	display: none !important;
 }
 
+:focus-visible {
+	outline-style: solid;
+	outline-color: var(--color-highlight);
+}
+
 *:where(.with-inline-padding, .with-padding) {
 	padding-inline: var(--size-gap);
 

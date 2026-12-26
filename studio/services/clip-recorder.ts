@@ -6,47 +6,6 @@ import { Command, ChunkCommand, DoneCommand, FinishCommand } from "../models/com
 
 const { baseURI } = document;
 
-//#region Clip file
-export class ClipFile {
-	#blob: Blob;
-	#url: string;
-	#name: string;
-
-	constructor(blob: Blob, url: string, name: string) {
-		this.#blob = blob;
-		this.#url = url;
-		this.#name = name;
-	}
-
-	get blob(): Blob { return this.#blob; }
-	get url(): string { return this.#url; }
-	get name(): string { return this.#name; }
-
-	static #makeName(type: string): string {
-		const date = new Date().toISOString().replaceAll(":", "-");
-		let extension = "bin";
-		if (type.includes("webm")) extension = "webm";
-		return `visualizer-${date}.${extension}`;
-	}
-
-	static from(blob: Blob): ClipFile {
-		const url = URL.createObjectURL(blob);
-		return new ClipFile(blob, url, ClipFile.#makeName(blob.type));
-	}
-
-	download(): void {
-		const link = document.createElement("a");
-		link.href = this.#url;
-		link.download = this.#name;
-		link.click();
-		link.remove();
-	}
-
-	revoke(): void {
-		URL.revokeObjectURL(this.#url);
-	}
-}
-//#endregion
 //#region Clip session
 class ClipSession {
 	static #types: readonly string[] = Object.freeze([
@@ -123,16 +82,24 @@ class ClipSession {
 		trackVideo.requestFrame();
 	}
 
-	finish(): Promise<ClipFile> {
+	static #name(type: string): string {
+		const date = new Date().toISOString().replaceAll(":", "-");
+		let extension = "bin";
+		if (type.includes("webm")) extension = "webm";
+		return `visualizer-${date}.${extension}`;
+	}
+
+	finish(): Promise<File> {
 		const recorder = this.#recorder;
 		const worker = this.#worker;
 
-		return Promise.withSignal<ClipFile>((signal, resolve, reject) => {
+		return Promise.withSignal<File>((signal, resolve, reject) => {
 			worker.addEventListener("message", (event: MessageEvent) => {
 				try {
 					const command = Command.import(event.data, "command");
 					if (!(command instanceof DoneCommand)) return;
-					resolve(ClipFile.from(command.blob));
+					const { blob } = command;
+					resolve(new File([blob], ClipSession.#name(blob.type), { type: blob.type }));
 				} catch (reason) {
 					reject(reason);
 				}
@@ -154,7 +121,7 @@ class ClipSession {
 //#region Clip recorder
 export interface ClipRecorderEventMap {
 	"start": Event;
-	"stop": CustomEvent<ClipFile>;
+	"stop": CustomEvent<File>;
 	"tick": CustomEvent<Timespan>;
 }
 
@@ -208,7 +175,7 @@ export class ClipRecorder extends EventTarget {
 		this.dispatchEvent(new CustomEvent("tick", { detail }));
 	}
 
-	async stop(): Promise<ClipFile> {
+	async stop(): Promise<File> {
 		const session = this.#session;
 		if (session === null) throw new TypeError("Recording has not started");
 		this.#session = null;

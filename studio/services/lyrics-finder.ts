@@ -50,9 +50,8 @@ export class LyricsFinder extends EventTarget {
 			const uri = new URI("https://lrclib.net/api/search");
 			uri.searchParams.set("q", signature);
 			const response = await fetch(uri.href, { signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]) });
-			if (!response.ok) throw new Error(`lrclib search failed with status ${response.status}`);
 
-			const results = Array.Of<LrclibResult, unknown>(LrclibResult).import(await response.json(), "results");
+			const results = Array.Of<LrclibResult, unknown>(LrclibResult).import(await response.ensure().json(), "results");
 			let best: string | null = null;
 			let bestGap = Infinity;
 			for (const result of results) {

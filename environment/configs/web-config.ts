@@ -2,8 +2,7 @@
 
 import "adaptive-extender/node";
 import { type URI } from "adaptive-extender/node";
-import { type InputOption, type OutputOptions, type PreRenderedChunk, type RollupOptions } from "rollup";
-import { type AppType, type BuildEnvironmentOptions, type EnvironmentOptions, type PreviewOptions, type ServerOptions, type UserConfig } from "vite";
+import { type AppType, type BuildEnvironmentOptions, type EnvironmentOptions, type PreviewOptions, type Rolldown, type ServerOptions, type UserConfig } from "vite";
 import { ViteConfig } from "./vite-config.js";
 import { type VitePlugin } from "../plugins/vite-plugin.js";
 import { RootEntryDevPlugin } from "../plugins/root-entry-dev-plugin.js";
@@ -20,7 +19,7 @@ export class WebConfig extends ViteConfig {
 
 	constructor(pages: Readonly<Record<string, string>>, type: AppType, rootEntries: readonly URI[], pathEntries: readonly URI[], output: URI, plugins: readonly VitePlugin[], headers: Readonly<OutgoingHttpHeaders>) {
 		const devPlugin = new RootEntryDevPlugin(WebConfig.#normalizeServiceWorkerDevEntries(rootEntries));
-		super(output, [...plugins, devPlugin], "ES2025", "ES2025");
+		super(output, [...plugins, devPlugin], "es2025", "es2025");
 		if (new.target === WebConfig) throw new TypeError("Unable to create an instance of an abstract class");
 		this.#pages = pages;
 		this.#type = type;
@@ -64,22 +63,22 @@ export class WebConfig extends ViteConfig {
 		return entries;
 	}
 
-	#entryFileNames(names: Set<string>, chunk: PreRenderedChunk): string {
+	#entryFileNames(names: Set<string>, chunk: Rolldown.PreRenderedChunk): string {
 		if (names.has(chunk.name)) return "[name].js";
 		return "assets/[name]-[hash].js";
 	}
 
-	#buildOutput(names: Set<string>): OutputOptions {
+	#buildOutput(names: Set<string>): Rolldown.OutputOptions {
 		const entryFileNames = this.#entryFileNames.bind(this, names);
-		return { entryFileNames };
+		return this.buildOutput({ entryFileNames });
 	}
 
-	#buildRollupOptions(): RollupOptions {
+	#buildRolldownOptions(): Rolldown.RolldownOptions {
 		const workers = this.#normalizeServiceWorkers();
 		const directs = this.#normalizeRelativeDirects();
-		const input: InputOption = { ...this.#pages, ...workers, ...directs };
+		const input: Rolldown.InputOption = { ...this.#pages, ...workers, ...directs };
 		const names = new Set([...Object.keys(workers), ...Object.keys(directs)]);
-		const output: OutputOptions = this.#buildOutput(names);
+		const output: Rolldown.OutputOptions = this.#buildOutput(names);
 		return { input, output };
 	}
 
@@ -92,7 +91,9 @@ export class WebConfig extends ViteConfig {
 
 	#buildWorker(): NonNullable<UserConfig["worker"]> {
 		const format = "es" as const;
-		return { format };
+		const output: Rolldown.OutputOptions = this.buildOutput({});
+		const rolldownOptions: Rolldown.RolldownOptions = { output };
+		return { format, rolldownOptions };
 	}
 
 	#buildPreview(): PreviewOptions {
@@ -101,17 +102,17 @@ export class WebConfig extends ViteConfig {
 	}
 
 	build(): UserConfig {
-		const { esbuild, plugins } = super.build();
+		const { oxc, plugins } = super.build();
 		const base: string = "./";
 		const appType: AppType = this.#type;
 		const publicDir: string = "resources";
-		const build: BuildEnvironmentOptions = this.buildEnvironment(this.#buildRollupOptions());
+		const build: BuildEnvironmentOptions = this.buildEnvironment(this.#buildRolldownOptions());
 		const client: EnvironmentOptions = { build };
 		const environments: Record<string, EnvironmentOptions> = { client };
 		const server: ServerOptions = this.#buildServer();
 		const preview: PreviewOptions = this.#buildPreview();
 		const worker = this.#buildWorker();
-		return { base, appType, publicDir, environments, server, preview, esbuild, worker, plugins };
+		return { base, appType, publicDir, environments, server, preview, oxc, worker, plugins };
 	}
 }
 //#endregion

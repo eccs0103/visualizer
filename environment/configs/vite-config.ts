@@ -2,8 +2,7 @@
 
 import "adaptive-extender/node";
 import { type URI } from "adaptive-extender/node";
-import { type RollupOptions } from "rollup";
-import { type BuildEnvironmentOptions, type ESBuildOptions, type UserConfig } from "vite";
+import { type BuildEnvironmentOptions, type OxcOptions, type Rolldown, type UserConfig } from "vite";
 import { type VitePlugin } from "../plugins/vite-plugin.js";
 
 //#region Vite config
@@ -26,23 +25,27 @@ export class ViteConfig {
 		return path.replace(root, String.empty).replace(/\.[^/.]+$/, String.empty);
 	}
 
-	buildEnvironment(rollupOptions: RollupOptions): BuildEnvironmentOptions {
+	buildOutput(options: Rolldown.OutputOptions): Rolldown.OutputOptions {
+		const keepNames: boolean = true;
+		return { ...options, keepNames };
+	}
+
+	buildEnvironment(rolldownOptions: Rolldown.RolldownOptions): BuildEnvironmentOptions {
 		const outDir: string = this.#output.toPath();
 		const emptyOutDir: boolean = true;
 		const target: string = this.#target;
-		return { outDir, emptyOutDir, target, rollupOptions };
+		return { outDir, emptyOutDir, target, rolldownOptions };
 	}
 
-	#buildESBuild(): ESBuildOptions {
+	#buildOxc(): OxcOptions {
 		const target: string = this.#transform;
-		const keepNames: boolean = true;
-		return { target, keepNames };
+		return { target };
 	}
 
 	build(): UserConfig {
-		const esbuild: ESBuildOptions = this.#buildESBuild();
+		const oxc: OxcOptions = this.#buildOxc();
 		const plugins = this.#plugins.map(plugin => plugin.build());
-		return { esbuild, plugins };
+		return { oxc, plugins };
 	}
 }
 //#endregion

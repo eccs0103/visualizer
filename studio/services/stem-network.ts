@@ -219,8 +219,7 @@ export class StemNetwork {
 
 	static async #fetch(uri: Readonly<URI>): Promise<Response> {
 		const response = await fetch(uri.href);
-		if (!response.ok) throw new ReferenceError(`Unable to load '${uri}': ${response.status} ${response.statusText}`);
-		return response;
+		return response.ensure();
 	}
 
 	static async #blob(uri: Readonly<URI>): Promise<Blob> {

@@ -2,6 +2,7 @@
 
 import "adaptive-extender/core";
 import { URI } from "adaptive-extender/core";
+import { Cookies } from "../models/cookies.js";
 
 //#region Visitor cookies
 export class VisitorCookies {
@@ -28,10 +29,7 @@ export class VisitorCookies {
 	static read(request: Request, name: string): string | null {
 		const header = request.headers.get("Cookie");
 		if (header === null) return null;
-		const prefix = `${name}=`;
-		const entry = header.split(";").map(pair => pair.trim()).find(pair => pair.startsWith(prefix));
-		if (entry === undefined) return null;
-		return entry.slice(prefix.length);
+		return Cookies.read(header, name);
 	}
 
 	static #identify(request: Request): string {
