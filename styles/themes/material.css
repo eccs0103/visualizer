@@ -1,47 +1,38 @@
-:where(:root[data-theme="material"]) {
+:where(:root[data-palette="material"]) {
 	/* Main */
 
-	@media (prefers-color-scheme: light) {
-		&:has(meta[name="color-scheme"][content="system"]) {
-			--color-main: rgb(255, 255, 255);
-			--color-heavy-main: rgb(225, 225, 225);
-			--color-negative: rgb(50, 50, 50);
-			--color-light-negative: rgb(150, 150, 150);
-		}
-	}
-
-	@media (prefers-color-scheme: dark) {
-		&:has(meta[name="color-scheme"][content="system"]) {
-			--color-main: rgb(50, 50, 50);
-			--color-heavy-main: rgb(25, 25, 25);
-			--color-negative: rgb(255, 255, 255);
-			--color-light-negative: rgb(150, 150, 150);
-		}
-	}
-
-	&:has(meta[name="color-scheme"][content="light"]) {
-		--color-main: rgb(255, 255, 255);
-		--color-heavy-main: rgb(225, 225, 225);
-		--color-negative: rgb(50, 50, 50);
-		--color-light-negative: rgb(150, 150, 150);
-	}
-
-	&:has(meta[name="color-scheme"][content="dark"]) {
-		--color-main: rgb(50, 50, 50);
-		--color-heavy-main: rgb(25, 25, 25);
-		--color-negative: rgb(255, 255, 255);
-		--color-light-negative: rgb(150, 150, 150);
-	}
+	--color-main: light-dark(rgb(255, 255, 255), rgb(50, 50, 50));
+	--color-heavy-main: light-dark(rgb(225, 225, 225), rgb(25, 25, 25));
+	--color-negative: light-dark(rgb(50, 50, 50), rgb(255, 255, 255));
+	--color-light-negative: rgb(150, 150, 150);
 
 	--time-duration: 100ms;
 	--time-reveal-duration: calc(3 * var(--time-duration));
 
 	--color-highlight: hsl(200deg, 100%, 50%);
+	--color-highlight-negative: rgb(255, 255, 255);
 	--color-warn: hsl(60deg 100% 40%);
 	--color-error: hsl(0deg, 100%, 60%);
+	--color-success: light-dark(hsl(130deg, 100%, 17%), hsl(130deg, 50%, 50%));
 	--color-shadow: hsla(0deg, 0%, 0%, 0.75);
 
 	color-scheme: light dark;
+
+	&[data-theme="light"] {
+		color-scheme: light;
+	}
+
+	&[data-theme="dark"] {
+		color-scheme: dark;
+	}
+
+	&:has(meta[name="color-scheme"][content="light"]) {
+		color-scheme: light;
+	}
+
+	&:has(meta[name="color-scheme"][content="dark"]) {
+		color-scheme: dark;
+	}
 
 	/* Global */
 

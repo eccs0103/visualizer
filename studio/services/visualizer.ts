@@ -131,7 +131,7 @@ export class Visualizer extends EventTarget {
 	}
 
 	#rebuild(canvas: HTMLCanvasElement): void {
-		const color = Color.parse(window.getComputedStyle(document.documentElement).getPropertyValue("--color-heavy-main"));
+		const color = Color.parse(window.getComputedStyle(document.body).backgroundColor);
 		const { width, height } = canvas.getBoundingClientRect();
 		if (width === 0 || height === 0) return;
 		this.#worker.postMessage(Command.export(new RebuildRenderCommand(width, height, this.#visualization, color.hue, color.saturation, color.lightness)));
