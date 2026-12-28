@@ -25,6 +25,7 @@ export class Signal {
 	#frequency: Float32Array;
 	#temporal: Float32Array;
 	#model: Float32Array;
+	#power: Float32Array;
 
 	constructor(sab: SharedArrayBuffer) {
 		const maxLength = SabLayout.maxLength;
@@ -35,10 +36,11 @@ export class Signal {
 		this.#frequency = new Float32Array(sab, 24, maxLength);
 		this.#temporal = new Float32Array(sab, 24 + maxLength * 4, maxLength);
 		this.#model = new Float32Array(sab, 24 + maxLength * 8, SabLayout.bins);
+		this.#power = new Float32Array(sab, 24 + maxLength * 8 + SabLayout.bins * 4, 1);
 	}
 
 	static create(): Signal {
-		return new Signal(new SharedArrayBuffer(24 + SabLayout.maxLength * 4 * 2 + SabLayout.bins * 4));
+		return new Signal(new SharedArrayBuffer(24 + SabLayout.maxLength * 4 * 2 + SabLayout.bins * 4 + 4));
 	}
 
 	get sab(): SharedArrayBuffer { return this.#sab; }
@@ -50,6 +52,15 @@ export class Signal {
 	get frequency(): Float32Array { return this.#frequency; }
 	get temporal(): Float32Array { return this.#temporal; }
 	get model(): Float32Array { return this.#model; }
+
+	get power(): number | null {
+		const power = this.#power[0];
+		return Number.isNaN(power) ? null : power;
+	}
+
+	set power(value: number | null) {
+		this.#power[0] = value ?? NaN;
+	}
 
 	publish(length: number, volume: number, time: number): void {
 		const control = this.#control;

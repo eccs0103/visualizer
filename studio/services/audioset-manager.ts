@@ -4,6 +4,7 @@ import "adaptive-extender/web";
 import { Signal } from "../models/audio-features.js";
 import { type VisualizationSettings } from "../models/settings.js";
 import { ModelTap } from "./model-tap.js";
+import { PowerTrial } from "./power-trial.js";
 import { type StemGrid } from "../models/stem-weights.js";
 import { Smoother } from "./visualization-tools.js";
 
@@ -319,6 +320,7 @@ export class AudiosetManager {
 	#context: AudioContext;
 	#analyser: AnalyserNode;
 	#tap: ModelTap;
+	#trial: PowerTrial;
 	#gain: GainNode;
 	#lowShelf: BiquadFilterNode;
 	#highShelf: BiquadFilterNode;
@@ -362,6 +364,7 @@ export class AudiosetManager {
 		compressor.connect(analyser);
 
 		this.#tap = new ModelTap(context, source);
+		this.#trial = new PowerTrial(context, source, media);
 
 		this.#bytes = new Uint8Array(analyser.frequencyBinCount);
 	}
@@ -383,6 +386,7 @@ export class AudiosetManager {
 
 	get sampleRate(): number { return this.#context.sampleRate; }
 	get signal(): Signal { return this.#signal; }
+	get trial(): PowerTrial { return this.#trial; }
 
 	get dj(): Dj | null { return this.#dj; }
 	set dj(value: Dj | null) { this.#dj = value; }
@@ -523,6 +527,10 @@ export class AudiosetManager {
 		}
 
 		if (grid !== null) this.#tap.capture(model, grid);
+
+		const trial = this.#trial;
+		trial.listen();
+		signal.power = trial.power;
 
 		signal.publish(length, sqrt(summary / length), performance.timeOrigin + performance.now());
 	}

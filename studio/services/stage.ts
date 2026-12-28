@@ -41,6 +41,7 @@ export class Stage implements Audioset, Environment {
 	get sampleRate(): number { return this.#sampleRate; }
 	get time(): number { return this.#time; }
 	get volume(): number { return this.#signal.volume * this.#stems.level; }
+	get power(): number | null { return this.#signal.power; }
 	get dataFrequency(): Float32Array { return this.#stems.mix; }
 	get dataTemporal(): Float32Array { return this.#stems.waveform; }
 	get dataDrums(): Float32Array { return this.#stems.spectrum(Stem.drums); }

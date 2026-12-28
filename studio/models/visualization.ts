@@ -9,6 +9,7 @@ export interface Audioset {
 	get sampleRate(): number;
 	get time(): number;
 	get volume(): number;
+	get power(): number | null;
 	get dataFrequency(): ArrayLike<number>;
 	get dataTemporal(): ArrayLike<number>;
 	get dataDrums(): ArrayLike<number>;

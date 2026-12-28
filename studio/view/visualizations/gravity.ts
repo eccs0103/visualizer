@@ -227,6 +227,8 @@ Registry.attach("Gravity", class Gravity extends Visualization {
 	static #steps: number = 48;
 	static #current: number = 2.2;
 	static #calm: number = 0.55;
+	static #typical: number = 0.274;
+	static #loud: Shaper = Shaper.smoothstep.between(0.6, 0.95);
 	static #sparks: number = 90;
 	static #storm: number = 0.5;
 	static #bolts: number = 3;
@@ -240,12 +242,17 @@ Registry.attach("Gravity", class Gravity extends Visualization {
 	#belt: Belt;
 	#dark: boolean;
 	#time: number | null = null;
+	#force: number = 0;
 	#lift: number = 0;
 	#travel: number = 0;
 	#climb: number = 0;
 	#aura: Path2D = new Path2D();
 	#core: Path2D = new Path2D();
 	#bolt: Path2D = new Path2D();
+	#volume: Smoother = new Smoother(0.15);
+	#peak: Smoother = new Smoother(60, Gravity.#typical);
+	#steady: Smoother = new Smoother(0.5);
+	#held: Smoother = new Smoother(60);
 	#pulse: Smoother = new Smoother(0.14);
 	#flash: Smoother = new Smoother(0.09);
 	#color: Color;
@@ -301,7 +308,25 @@ Registry.attach("Gravity", class Gravity extends Visualization {
 		this.#bassLevel.push(bass.bassLevel, host);
 		this.#centroid.push(tune.spectralCentroid, host);
 		this.#high.push(audioset.high, host);
-		this.#lift = max(waveform.level, loudness.level * Gravity.#calm);
+	}
+
+	#runForce(host: Host, delta: number): void {
+		const { level } = this.#waveform;
+		const { audioset } = host;
+		const volume = this.#volume;
+		const peak = this.#peak;
+		const steady = this.#steady;
+		const held = this.#held;
+
+		volume.push(audioset.volume, delta);
+		peak.push(Gravity.#typical, delta);
+		peak.raise(volume.value);
+		steady.push(level, delta);
+		const share = Gravity.#loud.apply(volume.value / peak.value);
+		held.push(0, delta * (1 - share));
+		held.raise(steady.value);
+		const force = this.#force = audioset.power ?? max(level, held.value * share);
+		this.#lift = max(force, this.#loudness.level * Gravity.#calm);
 	}
 
 	#runColor(): void {
@@ -319,10 +344,9 @@ Registry.attach("Gravity", class Gravity extends Visualization {
 
 	#runHit(host: Host): void {
 		const { audioset } = host;
-		const { level } = this.#waveform;
 		const stones = this.#stones;
 		if (!this.#isBeat(audioset)) return;
-		const strength = this.#punch.level.lerp(0, 1, 0.25, 1) * max(0.3, level);
+		const strength = this.#punch.level.lerp(0, 1, 0.25, 1) * max(0.3, this.#force);
 
 		stones.kick(strength);
 		this.#pulse.raise(strength);
@@ -399,6 +423,7 @@ Registry.attach("Gravity", class Gravity extends Visualization {
 		const delta = Number.isFinite(environment.delta) ? environment.delta.clamp(0, Gravity.#longest) : 0;
 
 		this.#runLevels(host);
+		this.#runForce(host, delta);
 		this.#drift.tick(delta, audioset.volume);
 		this.#runColor();
 		this.#runMotion(delta);
