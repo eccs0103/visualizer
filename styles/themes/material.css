@@ -16,7 +16,9 @@
 	--color-success: light-dark(hsl(130deg, 100%, 17%), hsl(130deg, 50%, 50%));
 	--color-shadow: hsla(0deg, 0%, 0%, 0.75);
 
-	color-scheme: light dark;
+	&:root {
+		color-scheme: light dark;
+	}
 
 	&[data-theme="light"] {
 		color-scheme: light;
