@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { Settings, LegacySettings } from "../models/settings.js";
 import { Playlist } from "../models/playlist.js";
-import { FileRow, TextRow } from "../models/rows.js";
+import { FileRow, PowerRow, TextRow } from "../models/rows.js";
 import { Visualizer } from "../services/visualizer.js";
 import { Dj } from "../services/audioset-manager.js";
 import { WakeGuard } from "../services/wake-guard.js";
@@ -16,6 +16,7 @@ import { ClipRecorder } from "../services/clip-recorder.js";
 import { Smoothness } from "../services/smoothness.js";
 import { LyricsFinder } from "../services/lyrics-finder.js";
 import { LyricsSync } from "../services/lyrics-sync.js";
+import { PowerSync } from "../services/power-sync.js";
 import { BackgroundLibrary } from "../services/background-library.js";
 import { FileDrop } from "../services/file-drop.js";
 import { LegacyAudio, LegacyLyrics, LegacyBareFiles, LegacyBareTexts, LegacyCell } from "../services/legacy-stores.js";
@@ -56,6 +57,7 @@ class StudioController extends Controller {
 		if (inherited !== undefined) void cell.save();
 		const store: PortableStore<typeof FileRow, "id"> = indexedDB.openPortableStore("Visualizer", "Audiolist", FileRow, "id");
 		const lyrics: PortableStore<typeof TextRow, "id"> = indexedDB.openPortableStore("Visualizer", "Lyrics", TextRow, "id");
+		const powers: PortableStore<typeof PowerRow, "id"> = indexedDB.openPortableStore("Visualizer", "Powers", PowerRow, "id");
 		const rawAudiolist: Store<string> = indexedDB.openStore("Visualizer", "Audiolist");
 		const rawLyrics: Store<string> = indexedDB.openStore("Visualizer", "Lyrics");
 		const legacy: Store<number> = indexedDB.openStore<number>("Visualizer", "Audiolist");
@@ -87,6 +89,7 @@ class StudioController extends Controller {
 		sync.enabled = settings.lyrics;
 		player.addEventListener("track", event => void sync.load(event.detail));
 		player.addEventListener("track", event => visualizer.manager.dj?.forget());
+		new PowerSync(store, powers, player, visualizer.manager);
 		const library = new BackgroundLibrary(visualizer);
 		const drop = new FileDrop(body);
 

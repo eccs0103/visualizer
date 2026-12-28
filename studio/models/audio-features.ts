@@ -26,6 +26,7 @@ export class Signal {
 	#temporal: Float32Array;
 	#model: Float32Array;
 	#power: Float32Array;
+	#peak: Float32Array;
 
 	constructor(sab: SharedArrayBuffer) {
 		const maxLength = SabLayout.maxLength;
@@ -37,10 +38,11 @@ export class Signal {
 		this.#temporal = new Float32Array(sab, 24 + maxLength * 4, maxLength);
 		this.#model = new Float32Array(sab, 24 + maxLength * 8, SabLayout.bins);
 		this.#power = new Float32Array(sab, 24 + maxLength * 8 + SabLayout.bins * 4, 1);
+		this.#peak = new Float32Array(sab, 28 + maxLength * 8 + SabLayout.bins * 4, 1);
 	}
 
 	static create(): Signal {
-		return new Signal(new SharedArrayBuffer(24 + SabLayout.maxLength * 4 * 2 + SabLayout.bins * 4 + 4));
+		return new Signal(new SharedArrayBuffer(24 + SabLayout.maxLength * 4 * 2 + SabLayout.bins * 4 + 8));
 	}
 
 	get sab(): SharedArrayBuffer { return this.#sab; }
@@ -60,6 +62,15 @@ export class Signal {
 
 	set power(value: number | null) {
 		this.#power[0] = value ?? NaN;
+	}
+
+	get peak(): number | null {
+		const peak = this.#peak[0];
+		return Number.isNaN(peak) ? null : peak;
+	}
+
+	set peak(value: number | null) {
+		this.#peak[0] = value ?? NaN;
 	}
 
 	publish(length: number, volume: number, time: number): void {

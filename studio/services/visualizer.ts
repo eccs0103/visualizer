@@ -141,7 +141,7 @@ export class Visualizer extends EventTarget {
 	#update(media: HTMLMediaElement): void {
 		const manager = this.#manager;
 		const splitter = this.#splitter;
-		manager.capture(splitter.grid);
+		manager.capture(splitter.grid, media.currentTime);
 		splitter.tick();
 		const posted = this.#posted;
 		const fresh = this.#fresh = ((posted - manager.signal.drawn) | 0) < Visualizer.#depth;

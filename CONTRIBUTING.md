@@ -87,6 +87,8 @@ The engine runs at the rate the user picks (30–1200 fps). The audio, its analy
 | `sampleRate`       | `number`            | Hz; bin `i` is at `i * sampleRate / 2 / length` Hz. |
 | `time`             | `number`            | When this frame was captured, in milliseconds.      |
 | `volume`           | `number`            | RMS of the waveform, `[0, 1]`.                      |
+| `power`            | `number \| null`    | How powerful this part is within its own song, `[0, 1]`. From a scan of the whole song; `null` until it is ready. |
+| `peak`             | `number \| null`    | The `power` where this song's strongest parts begin, found from the song itself (about 0.8 in most songs). `null` until the scan is ready. |
 | `dataFrequency`    | `ArrayLike<number>` | The spectrum, `[0, 1]` per bin.                     |
 | `dataTemporal`     | `ArrayLike<number>` | The waveform, `[0, 1]` with silence at `0.5`.       |
 | `dataDrums`        | `ArrayLike<number>` | The drums' part of `dataFrequency`.                 |

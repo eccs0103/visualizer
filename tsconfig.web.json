@@ -19,6 +19,8 @@
 		"studio/services/lyrics-sync.ts",
 		"studio/services/model-tap.ts",
 		"studio/services/playlist-player.ts",
+		"studio/services/power-scanner.ts",
+		"studio/services/power-sync.ts",
 		"studio/services/smoothness.ts",
 		"studio/services/splitter.ts",
 		"studio/services/visualizer.ts",
